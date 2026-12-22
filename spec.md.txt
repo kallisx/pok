@@ -1105,6 +1105,25 @@ Judge normal and Shadow variants separately.
 Treat "Not ranked" as no known PvP value, and "No data" as unknown. Never list "No data" as junk.
 State clearly that the result covers PvP only. A Pokémon may still be worth keeping for raids, as a shiny, for trading, or for its rarity.
 
+Best IVs per Pokémon form
+
+Goal: show the best IV combination for each Pokémon form in each league, so the player knows what to look for.
+
+Show in the expanded details, for Great, Ultra, and Master League:
+
+The best Attack, Defense, and HP IVs (rank 1 by stat product).
+The level and CP that combination reaches.
+
+Rules to consider:
+
+Calculate each form separately, because regional and alternate forms can have different base stats. A Shadow variant has the same best IVs as its normal form.
+Use the same calculation as the IV evaluator in Phase 7. This can be built first, as a step towards it.
+The game master provides base stats, but the importer does not store them yet.
+Do not present the defaultIVs values in the game master as the best IVs. They are the typical values PvPoke uses for its simulations.
+State the level cap used (40, 50, or 51 with Best Buddy), because it can change the result.
+In Master League the best IVs are 15/15/15, because there is no CP limit.
+Some IVs may be unobtainable, for example because raids, trades, and purification set minimum values.
+
 Final Project Vision
 
 The finished application should function as a PvP-focused Pokédex.
