@@ -3,6 +3,7 @@ import linesJson from "../public/data/lines.json" with { type: "json" };
 import pokemonJson from "../public/data/pokemon.json" with { type: "json" };
 import rankingsJson from "../public/data/rankings.json" with { type: "json" };
 import { parseRaidMoves, rateRaids, type RaidSourceEntry } from "../scripts/build-raids.ts";
+import { validateLittleCup } from "../scripts/validate-data.ts";
 import type { SourcePokemon } from "../scripts/pvpoke-types.ts";
 import { combineLines } from "../src/data/evolutions.ts";
 import { combineData } from "../src/data/rankings.ts";
@@ -150,6 +151,21 @@ describe("raid rating", () => {
   });
 });
 
+describe("Little Cup check", () => {
+  const gameMaster = {
+    pokemon: [{ speciesId: "a" } as SourcePokemon],
+    greatLeagueIneligible: [],
+    moves: [],
+  };
+  const entry = (speciesId: string) => ({ speciesId, score: 90, moveset: [] });
+
+  it("rejects short rankings and unknown Pokémon", () => {
+    expect(validateLittleCup(gameMaster, [entry("a")], 1)).toEqual([]);
+    expect(validateLittleCup(gameMaster, [entry("a")], 2)).toHaveLength(1);
+    expect(validateLittleCup(gameMaster, [entry("zzz")], 1)).toEqual(["little cup: unknown zzz"]);
+  });
+});
+
 // Guards the published data: a bad update must not call a valued Pokémon junk.
 describe("generated data", () => {
   const lines = combineLines(
@@ -165,11 +181,12 @@ describe("generated data", () => {
     "machop", "gastly", "sneasel", "magnemite", "elekid", "togepi", "drilbur", "budew",
     "swinub", "litwick", "beldum", "rhyhorn", "magikarp", "larvitar", "gible", "dratini",
     "happiny", "blissey", "slakoth", "mudkip", "koffing", "eevee", "mewtwo", "mew", "unown",
+    "binacle", "ducklett", "zigzagoon_galarian", "purrloin", "growlithe_hisuian",
   ])("%s is not junk", (id) => {
     expect(check(id)).toBe(false);
   });
 
-  it.each(["sunkern", "luvdisc", "raticate"])("%s is junk", (id) => {
+  it.each(["sunkern", "luvdisc", "raticate", "arcanine", "barbaracle"])("%s is junk", (id) => {
     expect(check(id)).toBe(true);
   });
 });

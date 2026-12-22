@@ -88,6 +88,22 @@ export function validateSource(
   return errors;
 }
 
+/** Without this ranking, good Little Cup Pokémon would silently look like junk. */
+export function validateLittleCup(
+  gameMaster: GameMaster,
+  entries: SourceRanking[],
+  needed: number,
+): string[] {
+  if (!Array.isArray(entries) || entries.length < needed) {
+    return [`little cup: fewer than ${needed} rankings`];
+  }
+  const known = new Set(gameMaster.pokemon.map((pokemon) => pokemon.speciesId));
+  return entries
+    .slice(0, needed)
+    .filter((entry) => !known.has(entry.speciesId))
+    .map((entry) => `little cup: unknown ${entry.speciesId}`);
+}
+
 /** Without move data, good attackers would silently look like junk. */
 export function validateRaidMoves(gameMaster: GameMaster, moves: Map<string, RaidMove>): string[] {
   const fast = new Set(gameMaster.pokemon.flatMap((pokemon) => pokemon.fastMoves));

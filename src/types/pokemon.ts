@@ -38,6 +38,7 @@ export type KeepReason =
   | "future-evolution"
   | "event-evolution"
   | "gym-defender"
+  | "little-cup"
   | "hard-to-find";
 
 export interface PokemonMember {

@@ -13,6 +13,7 @@ import type { GameMaster, SourceRanking } from "./pvpoke-types.ts";
 import {
   validateAgainstPrevious,
   validateLines,
+  validateLittleCup,
   validateOverrides,
   validateRaidMoves,
   validateSource,
@@ -21,6 +22,8 @@ import {
 const REPO = "pvpoke/pvpoke";
 const GAME_FILE_URL =
   "https://raw.githubusercontent.com/alexelgt/game_masters/HEAD/GAME_MASTER.json";
+/** Pokémon ranked this high in Little Cup are never junk. */
+const LITTLE_CUP_KEEP = 100;
 const overrides: EvolutionOverrides = overridesJson;
 const keepOverrides = keepOverridesJson as KeepOverride[];
 const OUTPUT_DIR = join(import.meta.dirname, "..", "public", "data");
@@ -56,15 +59,17 @@ async function main(): Promise<void> {
   const base = `https://raw.githubusercontent.com/${REPO}/${commit.sha}/src/data`;
   const ranking = (cp: number) =>
     getJson<SourceRanking[]>(`${base}/rankings/all/overall/rankings-${cp}.json`);
-  const [gameMaster, great, ultra, master, gameFile] = await Promise.all([
+  const [gameMaster, great, ultra, master, little, gameFile] = await Promise.all([
     getJson<GameMaster>(`${base}/gamemaster.json`),
     ranking(1500),
     ranking(2500),
     ranking(10000),
+    getJson<SourceRanking[]>(`${base}/rankings/little/overall/rankings-500.json`),
     getJson<RaidSourceEntry[]>(GAME_FILE_URL),
   ]);
   const source = { great, ultra, master };
   stopOnErrors(validateSource(gameMaster, source));
+  stopOnErrors(validateLittleCup(gameMaster, little, LITTLE_CUP_KEEP));
   const raidMoves = parseRaidMoves(gameFile);
   stopOnErrors(validateRaidMoves(gameMaster, raidMoves));
   const raids = rateRaids(
@@ -86,7 +91,13 @@ async function main(): Promise<void> {
     sourcePokemon,
     gameMaster,
     raids,
-    keepOverrides,
+    [
+      ...keepOverrides,
+      {
+        ids: little.slice(0, LITTLE_CUP_KEEP).map((entry) => entry.speciesId),
+        reason: "little-cup",
+      },
+    ],
   );
   const lines = buildLines(pokemon, overrides);
   stopOnErrors(validateLines(pokemon, lines));

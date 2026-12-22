@@ -332,7 +332,7 @@ A Pokémon is junk only if all of this holds for it and for everything it can st
 
 It is D-tier, unranked, or ineligible in every league. "No data" never counts as junk.
 It is not raid-worthy.
-It has no other reason to be kept: legendary, mythical, Ultra Beast, region-exclusive, able to Mega Evolve, has an unreleased evolution, may evolve into a regional form during events, strong gym defender, or hard to find.
+It has no other reason to be kept: legendary, mythical, Ultra Beast, region-exclusive, able to Mega Evolve, has an unreleased evolution, may evolve into a regional form during events, strong gym defender, top 100 in Little Cup (PvPoke ranking), or hard to find.
 
 Gym defenders and hard-to-find Pokémon are listed by hand in scripts/keep-overrides.json.
 
@@ -347,7 +347,7 @@ Search text
 
 A Pokédex number is included only if every normal form with that number is junk, because the game search cannot separate forms by number.
 Shiny, Shadow, favorite, lucky, costume, legendary, mythical, Dynamax, Gigantamax, XXL, XXS, and 4-star Pokémon, and those with exclusive moves, are excluded.
-The page warns that transfers cannot be undone and states what is not considered (Little Cup, special cups, Max Battles, collections).
+The page warns that transfers cannot be undone and states what is not considered (special cups other than Little Cup, Max Battles, collections).
 
 4. PvP Ranking Data
 Primary source

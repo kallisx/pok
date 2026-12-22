@@ -52,6 +52,7 @@ const KEEP_LABELS: Record<KeepReason, string> = {
   "future-evolution": "Has an evolution or form that is not released yet",
   "event-evolution": "May evolve into a regional form during special events",
   "gym-defender": "Strong gym defender",
+  "little-cup": "Top 100 in Little Cup",
   "hard-to-find": "Hard to find",
 };
 
