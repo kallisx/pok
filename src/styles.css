@@ -38,12 +38,12 @@ header p {
   color: var(--muted);
 }
 
-.notice {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--tier-c);
-  border-radius: 6px;
+header .source {
   font-size: 0.9rem;
+}
+
+a {
+  color: inherit;
 }
 
 table {
@@ -87,8 +87,10 @@ tbody tr:hover {
 }
 
 .tier {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: pre;
   width: 2.75rem;
   height: 2rem;
   border-radius: 5px;
@@ -106,6 +108,13 @@ tbody tr:hover {
 .tier[data-tier="B"] { background: var(--tier-b); }
 .tier[data-tier="C"] { background: var(--tier-c); }
 .tier[data-tier="D"] { background: var(--tier-d); }
+
+.rank {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
 
 footer {
   margin-top: 1.5rem;

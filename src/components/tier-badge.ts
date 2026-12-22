@@ -1,4 +1,4 @@
-import type { LeagueRanking } from "../types/pokemon";
+import type { LeagueRanking } from "../types/pokemon.ts";
 
 const STATUS_LABELS = {
   unranked: "Not ranked",
@@ -7,25 +7,37 @@ const STATUS_LABELS = {
   missing: "No data",
 } as const;
 
+function hiddenText(text: string): HTMLElement {
+  const span = document.createElement("span");
+  span.className = "visually-hidden";
+  span.textContent = text;
+  return span;
+}
+
+function decoration(text: string): HTMLElement {
+  const span = document.createElement("span");
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = text;
+  return span;
+}
+
 export function createTierBadge(ranking: LeagueRanking): HTMLElement {
   const badge = document.createElement("span");
   badge.className = "tier";
 
-  if (ranking.status === "ranked") {
-    badge.dataset.tier = ranking.tier;
-    badge.textContent = ranking.tier;
+  if (ranking.status !== "ranked") {
+    const label = STATUS_LABELS[ranking.status];
+    badge.title = label;
+    badge.append(decoration("–"), hiddenText(label));
     return badge;
   }
 
-  const dash = document.createElement("span");
-  dash.setAttribute("aria-hidden", "true");
-  dash.textContent = "–";
-
-  const label = document.createElement("span");
-  label.className = "visually-hidden";
-  label.textContent = STATUS_LABELS[ranking.status];
-
-  badge.title = STATUS_LABELS[ranking.status];
-  badge.append(dash, label);
+  badge.dataset.tier = ranking.tier;
+  badge.append(ranking.tier);
+  if (ranking.exclusiveMoves.length > 0) {
+    const label = `Needs exclusive move: ${ranking.exclusiveMoves.join(", ")}`;
+    badge.title = label;
+    badge.append(decoration(" ★"), hiddenText(`, ${label}`));
+  }
   return badge;
 }

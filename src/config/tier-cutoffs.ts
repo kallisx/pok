@@ -1,4 +1,4 @@
-import type { League, Tier } from "../types/pokemon";
+import type { League, Tier } from "../types/pokemon.ts";
 
 /** Last PvPoke Overall rank included in each tier. Anything below C is D. */
 export const TIER_CUTOFFS: Record<League, Record<Exclude<Tier, "D">, number>> = {

@@ -1,5 +1,5 @@
-import { TIER_CUTOFFS } from "../config/tier-cutoffs";
-import type { League, Tier } from "../types/pokemon";
+import { TIER_CUTOFFS } from "../config/tier-cutoffs.ts";
+import type { League, Tier } from "../types/pokemon.ts";
 
 export function tierForRank(league: League, rank: number): Tier {
   if (!Number.isInteger(rank) || rank < 1) {

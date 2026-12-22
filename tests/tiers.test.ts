@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { tierForRank } from "../src/logic/tiers";
-import type { League, Tier } from "../src/types/pokemon";
+import { tierForRank } from "../src/logic/tiers.ts";
+import type { League, Tier } from "../src/types/pokemon.ts";
 
 const capLeague: [number, Tier][] = [
   [1, "S"], [25, "S"], [26, "A"], [75, "A"], [76, "B"],

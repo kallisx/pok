@@ -1,0 +1,62 @@
+import { tierForRank } from "../logic/tiers.ts";
+import type {
+  League,
+  LeagueRanking,
+  MetadataFile,
+  PokemonMember,
+  PokemonPvPData,
+  RankingsFile,
+} from "../types/pokemon.ts";
+
+/** Combines the two data files and gives every Pokémon one status per league. */
+export function combineData(pokemon: PokemonMember[], file: RankingsFile): PokemonPvPData[] {
+  const createLookup = (league: League) => {
+    // Typed as always present, but the file comes from the network.
+    const entries = file.leagues[league] as RankingsFile["leagues"][League] | undefined;
+    const rankById = new Map(entries?.map((entry, index) => [entry.id, index + 1]));
+    const ineligible = new Set(file.ineligible[league]);
+    const moveName = (id: string) => file.moveNames[id] ?? id;
+
+    return (member: PokemonMember): LeagueRanking => {
+      if (!entries) return { status: "missing" };
+      const rank = rankById.get(member.speciesId);
+      if (rank === undefined) {
+        if (!member.released) return { status: "unreleased" };
+        return { status: ineligible.has(member.speciesId) ? "ineligible" : "unranked" };
+      }
+      const entry = entries[rank - 1]!;
+      return {
+        status: "ranked",
+        rank,
+        score: entry.score,
+        tier: tierForRank(league, rank),
+        moves: entry.moves.map(moveName),
+        exclusiveMoves: (entry.exclusive ?? []).map(moveName),
+        needsXL: entry.xl ?? false,
+      };
+    };
+  };
+
+  const great = createLookup("great");
+  const ultra = createLookup("ultra");
+  const master = createLookup("master");
+  return pokemon.map((member) => ({
+    ...member,
+    leagues: { great: great(member), ultra: ultra(member), master: master(member) },
+  }));
+}
+
+async function getJson<T>(name: string): Promise<T> {
+  const response = await fetch(`${import.meta.env.BASE_URL}data/${name}`);
+  if (!response.ok) throw new Error(`${name} returned ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export async function loadData(): Promise<{ pokemon: PokemonPvPData[]; metadata: MetadataFile }> {
+  const [pokemon, rankings, metadata] = await Promise.all([
+    getJson<PokemonMember[]>("pokemon.json"),
+    getJson<RankingsFile>("rankings.json"),
+    getJson<MetadataFile>("metadata.json"),
+  ]);
+  return { pokemon: combineData(pokemon, rankings), metadata };
+}

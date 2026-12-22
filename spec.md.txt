@@ -312,6 +312,8 @@ Place the star on the row tier when the best member's recommended moveset contai
 
 This matters in practice: on 2026-12-22, 34 of the top 100 Great League Pokémon had an exclusive move in their recommended moveset.
 
+Return is only known by purified Pokémon. PvPoke recommends it in some movesets without listing it as an elite move, so mark it as exclusive too. PvPoke uses "none" as a placeholder when a Pokémon has only one charged move. Do not display it.
+
 Limitation: the source does not state whether a move can also be obtained by evolving during an event. Describe the star as "Exclusive move: Elite TM or special event", without promising a specific method.
 
 4. PvP Ranking Data
@@ -325,7 +327,7 @@ The project publishes precomputed rankings and Pokémon game data.
 
 Prefer importing published JSON files over scraping rendered HTML.
 
-PvPoke is MIT-licensed. Include its copyright and license notice in LICENSES.md and link to it from the site.
+PvPoke is MIT-licensed. Include its copyright and license notice in public/licenses.txt and link to it from the site.
 
 State on the site that it is unofficial and not affiliated with Niantic, Nintendo, or The Pokémon Company. Do not use official artwork or sprites.
 
@@ -531,6 +533,8 @@ interface PokemonPvPData {
   leagues: Record<League, LeagueRanking>;
 }
 
+Tiers are calculated in the browser from the rank and the cutoff configuration, so changing a cutoff does not require regenerating the data files.
+
 Row-level aggregation
 
 For every evolution line and league:
@@ -708,7 +712,6 @@ Validate the source data.
 Extract required fields.
 Construct evolution lines.
 Generate league rankings.
-Calculate application-specific tiers.
 Generate compact JSON files.
 Record the PvPoke commit identifier and its date.
 Build and deploy the website.
@@ -744,7 +747,6 @@ C:\code\pok\
 ├── package-lock.json
 ├── tsconfig.json
 ├── README.md
-├── LICENSES.md
 │
 ├── src\
 │   ├── main.ts
@@ -774,6 +776,7 @@ C:\code\pok\
 │       └── pokemon.ts
 │
 ├── public\
+│   ├── licenses.txt
 │   └── data\
 │       ├── pokemon.json
 │       ├── rankings.json
@@ -781,6 +784,7 @@ C:\code\pok\
 │
 ├── scripts\
 │   ├── update-data.ts
+│   ├── pvpoke-types.ts
 │   ├── process-rankings.ts
 │   ├── build-evolutions.ts
 │   ├── evolution-overrides.json

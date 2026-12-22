@@ -1,25 +1,30 @@
-import { LEAGUES, type TableRow } from "../types/pokemon";
-import { createTierBadge } from "./tier-badge";
+import { LEAGUES, type LeagueRanking, type PokemonPvPData } from "../types/pokemon.ts";
+import { createTierBadge } from "./tier-badge.ts";
 
-export function createPokemonRow(row: TableRow): HTMLTableRowElement {
-  const tr = document.createElement("tr");
+function createLeagueCell(ranking: LeagueRanking): HTMLTableCellElement {
+  const cell = document.createElement("td");
+  cell.className = "league";
+  cell.append(createTierBadge(ranking));
+  if (ranking.status === "ranked") {
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = `#${ranking.rank}`;
+    cell.append(rank);
+  }
+  return cell;
+}
+
+export function createPokemonRow(pokemon: PokemonPvPData): HTMLTableRowElement {
+  const row = document.createElement("tr");
 
   const dex = document.createElement("td");
   dex.className = "dex";
-  dex.textContent = String(row.dex).padStart(3, "0");
+  dex.textContent = String(pokemon.dex).padStart(3, "0");
 
-  const line = document.createElement("th");
-  line.scope = "row";
-  line.textContent = row.memberNames.join(" → ");
+  const name = document.createElement("th");
+  name.scope = "row";
+  name.textContent = pokemon.name;
 
-  tr.append(dex, line);
-
-  for (const league of LEAGUES) {
-    const cell = document.createElement("td");
-    cell.className = "league";
-    cell.append(createTierBadge(row.leagues[league]));
-    tr.append(cell);
-  }
-
-  return tr;
+  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(pokemon.leagues[league])));
+  return row;
 }

@@ -1,0 +1,28 @@
+// The parts of PvPoke's source files that this project reads.
+
+export interface SourcePokemon {
+  dex: number;
+  speciesId: string;
+  speciesName: string;
+  fastMoves: string[];
+  chargedMoves: string[];
+  eliteMoves?: string[];
+  legacyMoves?: string[];
+  tags?: string[];
+  defaultIVs?: Record<string, number[]>;
+  thirdMoveCost?: number | false;
+  released: boolean;
+  family?: { id: string; parent?: string };
+}
+
+export interface GameMaster {
+  pokemon: SourcePokemon[];
+  moves: { moveId: string; name: string }[];
+  greatLeagueIneligible: string[];
+}
+
+export interface SourceRanking {
+  speciesId: string;
+  score: number;
+  moveset: string[];
+}
