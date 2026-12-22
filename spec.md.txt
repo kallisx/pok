@@ -1,0 +1,986 @@
+Project Plan: Pokémon GO PvP Evaluator
+1. Project Overview
+
+Project name: Pokémon GO PvP Evaluator
+Project directory: C:\code\pok
+Platform: Static web application
+Primary language: TypeScript
+Development environment: Windows
+Primary data source: PvPoke
+
+Objective
+
+Build a lightweight, fast, browser-based Pokémon GO PvP evaluator that helps players determine which Pokémon are worth keeping, evolving, and investing in for PvP battles.
+
+The application should answer:
+
+"I caught this Pokémon. Is it or any of its evolutions useful for PvP, and in which league?"
+
+The application will use precomputed PvP rankings rather than performing battle simulations.
+
+Initially, it will focus on Pokémon species viability. A later version will evaluate individual Pokémon IV combinations.
+
+Core principles
+Simple implementation and minimal dependencies.
+No backend or database.
+Fast client-side lookups.
+Use existing PvPoke simulation results.
+Clear, color-coded viability classifications.
+Evaluate entire evolution families, not just individual Pokémon.
+Support future IV ranking calculations.
+Keep data acquisition separate from the user interface.
+Make the application usable on desktop and mobile.
+Keep hosting and operating costs effectively zero.
+2. Technology Stack
+Component	Technology
+Programming language	TypeScript
+Frontend	HTML5, CSS3, TypeScript
+Build tool	Vite
+UI framework	None, vanilla TypeScript
+Runtime for development	Node.js LTS
+Package manager	npm
+Version control	Git
+Development editor	Visual Studio Code
+Browser	Edge / Chrome
+Data format	JSON
+Data processing	Node.js scripts
+Hosting	GitHub Pages or Cloudflare Pages
+Automated updates	GitHub Actions
+Backend	None
+Database	None
+Development setup
+
+Install:
+
+Git
+Node.js LTS
+Visual Studio Code (recommended)
+
+Development commands:
+
+cd C:\code\pok
+npm install
+npm run dev
+
+
+The Vite development server provides local browser access and automatic updates when source files change.
+
+Production build:
+
+npm run build
+
+
+The resulting static files can be deployed to a static hosting service.
+
+3. Primary Use Cases
+UC1: Browse all Pokémon by evolution family
+
+Priority: Critical, MVP
+
+Description
+
+The user opens the website and sees a table containing all Pokémon evolution families.
+
+Families are sorted by their lowest National Pokédex number.
+
+Each row displays:
+
+Pokédex number
+Evolution family
+Great League tier
+Ultra League tier
+Master League tier
+Example
+
+The following tiers are illustrative.
+
+#	Evolution family	Great	Ultra	Master
+001	Bulbasaur → Ivysaur → Venusaur	A	A	D
+004	Charmander → Charmeleon → Charizard	A	A	C
+007	Squirtle → Wartortle → Blastoise	C	C	D
+Business rules
+One row represents one evolution family.
+The displayed league tier represents the strongest eligible family member.
+Different evolutions may be strongest in different leagues.
+Family ordering follows National Pokédex numbering.
+Branching evolutions must be supported.
+Pokémon without evolutions must also appear.
+Regional forms and special forms require explicit handling.
+Acceptance criteria
+All supported Pokémon families appear.
+No family is duplicated unintentionally.
+Sorting is deterministic.
+The strongest family member is correctly identified independently for each league.
+UC2: Identify Pokémon usefulness using color-coded tiers
+
+Priority: Critical, MVP
+
+Description
+
+The application converts PvPoke ranking data into easily understandable viability tiers.
+
+Proposed classification
+Tier	Meaning	Color	Hex
+S	Elite	Bright green	#00E676
+A	Very strong	Green	#66BB6A
+B	Good	Yellow-green	#C0CA33
+C	Situational	Amber	#FFB74D
+D	Weak	Red	#EF5350
+N/A	Ineligible	Gray	#757575
+
+S should be the brightest green, with A remaining clearly green.
+
+Tier letters must remain visible alongside colors.
+
+Initial proposed score thresholds
+PvPoke score	Tier
+95–100	S
+90–94.9	A
+85–89.9	B
+75–84.9	C
+Below 75	D
+
+Important: These thresholds are provisional, not finalized.
+
+Before implementation, analyze actual PvPoke score distributions for Great, Ultra, and Master League.
+
+The final classification may use league-specific thresholds or a combination of score and ranking position.
+
+Important distinctions
+Ineligible: Cannot participate under league rules.
+Unranked: Eligible but missing from the ranking dataset.
+D: Ranked but considered weak.
+
+Low maximum CP alone does not make a Pokémon ineligible for Great or Ultra League.
+
+UC3: Inspect individual evolutions
+
+Priority: Critical, MVP
+
+Description
+
+Clicking an evolution-family row expands it to display every family member.
+
+Example
+Pokémon	Great	Ultra	Master
+Bulbasaur	C	D	D
+Ivysaur	B	C	D
+Venusaur	A	A	D
+
+Illustrative tiers.
+
+Detailed information
+
+Each evolution should display:
+
+Pokémon name
+Form or variant
+Great League rank and tier
+Ultra League rank and tier
+Master League rank and tier
+PvPoke performance score
+Recommended moveset
+Business rules
+Evolution stages are evaluated independently.
+Family-level tiers are derived from individual results.
+Shadow variants should be treated separately.
+Regional and alternate forms must not be confused with normal evolutions.
+UC4: Search for Pokémon
+
+Priority: High, MVP
+
+Description
+
+The user can search for any Pokémon by name.
+
+Search should match:
+
+Pokémon name
+Evolution family
+National Pokédex number
+Example
+
+Searching for Mudkip returns:
+
+Mudkip → Marshtomp → Swampert
+
+The user can immediately see which evolution performs best in each league.
+
+Requirements
+Case-insensitive search.
+Partial-name matching.
+Search within all evolution stages.
+Instant client-side filtering.
+No server requests during searches.
+
+Autocomplete is desirable but not essential for the first implementation.
+
+UC5: Filter and sort the Pokédex
+
+Priority: High, MVP
+
+Filters
+Great League
+Ultra League
+Master League
+Minimum viability tier
+Only show families with useful Pokémon
+Include or exclude Shadow variants
+Sorting
+National Pokédex number, default
+Great League viability
+Ultra League viability
+Master League viability
+
+The minimum-tier filter should support selecting, for example, only A-tier and S-tier families.
+
+UC6: Display recommended PvP moves
+
+Priority: High, MVP or early enhancement
+
+Description
+
+Display the recommended moveset obtained from PvPoke.
+
+Example:
+
+Swampert
+
+Fast move: Mud Shot
+Charged move 1: Hydro Cannon
+Charged move 2: Earthquake
+Exclusive move indicator
+
+Pokémon requiring an exclusive or event move should display an indicator.
+
+Example:
+
+A ★
+
+The star indicates that the recommended performance depends on a special move.
+
+Requirements
+Distinguish ordinary moves from exclusive moves.
+Identify moves requiring an Elite TM or event evolution.
+Do not assume all recommended moves are currently obtainable with regular TMs.
+
+Move availability metadata may require an additional source beyond the ranking files.
+
+4. PvP Ranking Data
+Primary source
+
+Use the open-source PvPoke repository:
+
+https://github.com/pvpoke/pvpoke
+
+The project publishes precomputed rankings and Pokémon game data.
+
+Prefer importing published JSON files over scraping rendered HTML.
+
+Retain required license notices and attribution.
+
+Ranking files
+
+Repository directory:
+
+src/data/rankings/all/overall/
+
+
+Files:
+
+rankings-500.json
+rankings-1500.json
+rankings-2500.json
+rankings-10000.json
+
+
+League mapping:
+
+File	League
+500	Little Cup
+1500	Great League
+2500	Ultra League
+10000	Master League
+
+Little Cup is optional for the initial release.
+
+Relevant ranking fields
+
+PvPoke ranking entries can contain:
+
+interface PvPokeRanking {
+  speciesId: string;
+  speciesName: string;
+  rating: number;
+  score: number;
+  moveset: string[];
+  matchups?: unknown[];
+  counters?: unknown[];
+  scores?: number[];
+  stats?: unknown;
+}
+
+Field interpretation
+
+speciesId
+
+Unique identifier for the Pokémon and form.
+
+speciesName
+
+Human-readable Pokémon name.
+
+score
+
+Normalized performance score, generally 0–100.
+
+rating
+
+Underlying simulation-based rating. It should not be confused with the normalized score.
+
+moveset
+
+Recommended moves used for ranking calculations.
+
+matchups
+
+Favorable opponents identified by the ranking data.
+
+counters
+
+Opponents that perform well against the Pokémon.
+
+Ranking position
+
+Ranking position can be derived from the ordered ranking list.
+
+Use the actual list ordering rather than treating the normalized score as a unique ranking identifier.
+
+5. Additional PvP Ranking Categories
+
+PvPoke provides rankings for different battle roles.
+
+Relevant categories:
+
+Category	Purpose
+Overall	General viability
+Leads	Performance with shields available
+Closers	Performance without shields
+Switches	Performance when switching into battle
+Chargers	Performance with energy advantage
+Attackers	Offensive performance
+Consistency	Reliability across matchups
+Design decision
+
+Use Overall as the primary tier indicator.
+
+Initially consider importing:
+
+Overall
+Leads
+Closers
+Switches
+
+These can help identify Pokémon that are valuable in specialized roles despite mediocre overall rankings.
+
+Future feature
+
+Show role-specific recommendations:
+
+Strong lead
+Good safe switch
+Strong closer
+
+Do not automatically classify every high-ranked Pokémon as equally useful in all roles.
+
+6. Evolution Data Model
+
+Evolution relationships must be represented separately from PvP rankings.
+
+The system needs to support:
+
+Linear evolution chains
+Branching evolutions
+Pokémon without evolutions
+Regional forms
+Alternate forms
+Shadow variants
+Evolution families containing multiple viable PvP options
+Proposed model
+interface EvolutionFamily {
+  dex: number;
+  familyId: string;
+  members: PokemonMember[];
+}
+
+interface PokemonMember {
+  speciesId: string;
+  name: string;
+  dex: number;
+  evolvesFrom?: string;
+  form?: string;
+}
+
+
+Evolution relationships should come from verified Pokémon data rather than being inferred from names.
+
+The family identifier should remain stable across data updates.
+
+7. Processed Application Data
+
+Raw PvPoke files should not be the primary runtime data format.
+
+Instead, create a preprocessing script that generates compact application-specific JSON.
+
+Proposed ranking structure
+type League = "great" | "ultra" | "master";
+
+type Tier = "S" | "A" | "B" | "C" | "D";
+
+interface LeagueRanking {
+  eligible: boolean;
+  ranked: boolean;
+
+  rank?: number;
+  score?: number;
+  tier?: Tier;
+
+  leadRank?: number;
+  switchRank?: number;
+  closerRank?: number;
+
+  moves?: string[];
+}
+
+interface PokemonPvPData {
+  speciesId: string;
+
+  leagues: Partial<
+    Record<League, LeagueRanking>
+  >;
+}
+
+Family-level aggregation
+
+For every family and league:
+
+Identify all eligible family members.
+Retrieve their PvP rankings.
+Determine the strongest member.
+Assign the family-level tier.
+Preserve the winning Pokémon's identifier.
+Preserve individual rankings for expanded details.
+
+The exact method for selecting the strongest member should be consistent with the finalized tier methodology.
+
+Example
+{
+  "dex": 1,
+  "familyId": "bulbasaur",
+  "members": [
+    "bulbasaur",
+    "ivysaur",
+    "venusaur"
+  ],
+  "best": {
+    "great": {
+      "pokemon": "venusaur",
+      "tier": "A",
+      "rank": 45
+    },
+    "ultra": {
+      "pokemon": "venusaur",
+      "tier": "A",
+      "rank": 62
+    }
+  }
+}
+
+
+All rankings in this example are illustrative.
+
+8. User Interface Design
+Main view: PvP Pokédex
+
+The main application should be a compact, searchable table.
+
+Layout
+
+Header
+
+Application name
+Data update date
+Data source attribution
+
+Controls
+
+Search field
+League filters
+Minimum-tier selector
+Sorting selector
+Shadow Pokémon toggle
+
+Main table
+
+Pokédex number
+Evolution family
+Great League
+Ultra League
+Master League
+
+Expandable row
+
+Individual Pokémon and evolutions
+Ranking position
+PvPoke score
+Tier
+Recommended moves
+Exclusive move indicator
+Visual design
+Compact and information-dense.
+Strong color coding.
+Readable typography.
+Clear separation between families.
+Responsive layout.
+Keyboard-accessible controls.
+Tier letters always visible, not color alone.
+Mobile layout
+
+On smaller screens:
+
+Preserve the three league columns where practical.
+Allow long evolution names to wrap or use a shortened family label.
+Keep tier cells large enough to tap.
+Avoid unnecessary horizontal scrolling.
+9. Future Feature: IV Rank Evaluator
+
+Priority: Phase 2
+
+Use case
+
+The user selects a Pokémon and enters its IV values:
+
+Attack: 0–15
+Defense: 0–15
+HP: 0–15
+
+The application calculates its PvP IV rank.
+
+Example
+
+Input:
+
+Pokémon: Swampert
+Attack: 0
+Defense: 14
+HP: 15
+
+
+Illustrative output:
+
+League	Species tier	IV rank
+Great	A	#18 / 4096
+Ultra	A	#112 / 4096
+Calculation
+
+There are:
+
+16 × 16 × 16 = 4096
+
+
+possible IV combinations.
+
+For each combination:
+
+Calculate Pokémon stats at available levels.
+Determine the highest permitted level under the league CP cap.
+Calculate the resulting stat product.
+Sort all combinations by stat product.
+Determine the entered IV combination's rank.
+
+The calculation must account for:
+
+Pokémon base stats
+CP multipliers
+League CP limits
+Level caps
+Best Buddy assumptions
+CP and HP rounding rules
+Ranking ties
+Pokémon that cannot approach the league CP cap
+Implementation decision
+
+Calculate IV rankings client-side.
+
+Do not scrape IV rankings from external websites.
+
+The application should eventually evaluate the same IV combination across all evolutions automatically.
+
+Important distinction
+
+Species tier and IV rank are independent measurements.
+
+A Pokémon can have excellent PvP IVs but still belong to a weak PvP species.
+
+The interface should make this distinction clear.
+
+10. Data Update Pipeline
+Objective
+
+Keep rankings current without requiring live API requests from users.
+
+Proposed process
+Download PvPoke ranking JSON files.
+Download or update Pokémon Game Master data.
+Validate the source data.
+Extract required fields.
+Construct evolution-family relationships.
+Generate league rankings.
+Calculate application-specific tiers.
+Generate compact JSON files.
+Record source version and update date.
+Build and deploy the website.
+Automation
+
+Use GitHub Actions.
+
+Suggested schedule: daily.
+
+Error handling
+Validate JSON structure.
+Detect missing Pokémon identifiers.
+Detect duplicate entries.
+Preserve the previous valid dataset if an update fails.
+Report source update failures.
+Avoid publishing incomplete ranking data.
+Important requirement
+
+The application must distinguish between:
+
+A Pokémon missing from the source.
+A Pokémon ineligible for a league.
+A Pokémon ranked poorly.
+
+Missing data must not automatically become D-tier.
+
+11. Proposed Directory Structure
+C:\code\pok\
+│
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── README.md
+├── LICENSES.md
+│
+├── src\
+│   ├── main.ts
+│   ├── styles.css
+│   │
+│   ├── components\
+│   │   ├── pokemon-table.ts
+│   │   ├── pokemon-row.ts
+│   │   ├── tier-badge.ts
+│   │   └── search-controls.ts
+│   │
+│   ├── data\
+│   │   ├── pokemon.ts
+│   │   ├── rankings.ts
+│   │   └── evolutions.ts
+│   │
+│   ├── logic\
+│   │   ├── tiers.ts
+│   │   ├── family-ranking.ts
+│   │   └── filters.ts
+│   │
+│   └── types\
+│       └── pokemon.ts
+│
+├── public\
+│   └── data\
+│       ├── pokemon.json
+│       ├── rankings.json
+│       └── metadata.json
+│
+├── scripts\
+│   ├── update-data.mjs
+│   ├── process-rankings.mjs
+│   └── validate-data.mjs
+│
+└── .github\
+    └── workflows\
+        └── update-data.yml
+
+
+The structure can be simplified if individual modules remain small.
+
+Avoid unnecessary architectural complexity.
+
+12. Implementation Phases
+Phase 1: Project foundation
+
+Goal: Runnable local TypeScript application.
+
+Tasks:
+
+Initialize Vite with vanilla TypeScript.
+Configure TypeScript.
+Create basic application layout.
+Implement reusable tier badges.
+Add responsive styling.
+Configure production build.
+
+Deliverable: Application starts locally and displays a sample table.
+
+Sample data must be clearly identified as illustrative.
+
+Phase 2: PvPoke data integration
+
+Goal: Use real ranking data.
+
+Tasks:
+
+Implement PvPoke JSON importer.
+Parse Great, Ultra, and Master League rankings.
+Preserve Pokémon form identifiers.
+Extract scores, ranks, and movesets.
+Implement data validation.
+Generate compact JSON.
+
+Deliverable: Accurate species-level PvP rankings.
+
+Phase 3: Evolution families
+
+Goal: Complete evolution-family table.
+
+Tasks:
+
+Import evolution relationships.
+Group Pokémon into families.
+Handle branching evolutions.
+Implement family-level best rankings.
+Sort by National Pokédex number.
+Implement expandable family rows.
+
+Deliverable: Functional PvP Pokédex.
+
+Phase 4: Search and filtering
+
+Goal: Make the Pokédex convenient to use.
+
+Tasks:
+
+Pokémon name search.
+Search by evolution member.
+Pokédex number search.
+League filters.
+Tier filters.
+Sorting.
+Shadow variant handling.
+
+Deliverable: Fully usable MVP.
+
+Phase 5: Ranking interpretation
+
+Goal: Improve usefulness recommendations.
+
+Tasks:
+
+Analyze actual PvPoke score distributions.
+Finalize S/A/B/C/D thresholds.
+Validate classifications against real rankings.
+Add role-specific rankings.
+Identify recommended moves.
+Add exclusive move indicators.
+
+Deliverable: More informative PvP viability evaluations.
+
+Phase 6: Automated updates and deployment
+
+Goal: Publish and maintain the website.
+
+Tasks:
+
+GitHub Actions data refresh.
+Source-data validation.
+Automatic static build.
+Deploy to GitHub Pages or Cloudflare Pages.
+Display data update date.
+Add source attribution and license information.
+
+Deliverable: Publicly accessible website.
+
+Phase 7: IV evaluator
+
+Goal: Evaluate individual Pokémon IV combinations.
+
+Tasks:
+
+Implement Pokémon stat calculations.
+Implement CP calculations.
+Calculate all 4,096 IV combinations.
+Rank by stat product.
+Support multiple leagues.
+Support different level caps.
+Evaluate IVs across evolutions.
+Display IV rank alongside species tier.
+
+Deliverable: Integrated Pokémon PvP and IV evaluator.
+
+13. Testing Requirements
+Data correctness
+
+Verify:
+
+Pokémon identifiers match PvPoke.
+Ranking positions match source ordering.
+Scores are preserved correctly.
+Evolution families are complete.
+Branching evolutions work.
+Alternate forms remain distinct.
+Shadow variants are not mixed with normal variants.
+Missing data is handled correctly.
+UI functionality
+
+Verify:
+
+Search works with partial names.
+Filtering produces correct results.
+Sorting is stable.
+Expanded rows show the correct evolutions.
+Family tiers reflect the strongest eligible member.
+Tier colors are consistent.
+Mobile layouts remain usable.
+IV calculations
+
+When implemented, compare known Pokémon and IV combinations against established PvP IV calculators.
+
+Pay particular attention to CP rounding, level caps, ties, and species with low maximum CP.
+
+14. Explicit Design Decisions
+
+The following decisions have been made during project planning.
+
+Area	Decision
+Application type	Static website
+Frontend language	TypeScript
+Build tool	Vite
+Framework	No React or Angular
+Backend	None
+Database	None
+Primary ranking source	PvPoke
+Data acquisition	Published JSON files, not HTML scraping
+Runtime rankings	Precomputed JSON lookups
+Main interface	Evolution-family table
+Default ordering	National Pokédex
+Family tier	Best-performing eligible evolution
+Supported initial leagues	Great, Ultra, Master
+Tier system	S/A/B/C/D
+Tier colors	Bright green through red
+Primary performance metric	PvPoke Overall ranking
+Secondary metrics	Leads, Closers, Switches
+Individual Pokémon details	Expandable family rows
+Search	Pokémon name, evolution family, Pokédex number
+Move recommendations	PvPoke recommended movesets
+Exclusive moves	Visually flagged
+IV rankings	Future client-side calculations
+Development OS	Windows
+Local project path	C:\code\pok
+Hosting	GitHub Pages or Cloudflare Pages
+Updates	Planned GitHub Actions automation
+15. Decisions Still Open
+
+These require validation or implementation choices.
+
+1. Final tier thresholds
+
+The proposed score thresholds are not finalized.
+
+Analyze real ranking distributions before deciding.
+
+2. Ranking score versus ranking position
+
+Decide whether tiers should primarily follow:
+
+PvPoke score
+Absolute ranking position
+League-relative percentile
+A combination of these
+3. Alternate forms and evolution-family grouping
+
+Define consistent rules for regional forms, branching evolutions, and special forms.
+
+4. Shadow Pokémon presentation
+
+Choose whether Shadow Pokémon appear:
+
+Within expanded evolution-family rows
+As separate rows
+Behind an optional toggle
+5. Exclusive move metadata
+
+Identify a reliable source for move availability and Elite TM requirements.
+
+6. Special PvP formats
+
+Little Cup and limited-time themed cups are outside the initial scope but should remain possible future additions.
+
+7. Deployment provider
+
+Choose between GitHub Pages and Cloudflare Pages.
+
+16. MVP Definition of Done
+
+The first release is complete when:
+
+Application runs locally using npm run dev.
+Application builds using npm run build.
+All supported evolution families are listed.
+Families are sorted by National Pokédex number.
+Great, Ultra, and Master League rankings are imported.
+Each family displays its strongest Pokémon's tier per league.
+Tiers use the agreed color scheme.
+Clicking a family displays individual evolution rankings.
+Pokémon search works.
+Tier filtering works.
+League sorting works.
+Shadow and alternate forms are handled consistently.
+Missing rankings are distinguished from ineligibility.
+Rankings use real PvPoke data rather than illustrative values.
+Data source and update date are displayed.
+Layout works on desktop and mobile.
+17. Instructions for the Implementing AI or Developer
+
+Build the application incrementally, prioritizing a working solution over architectural complexity.
+
+Implementation requirements:
+
+Use vanilla TypeScript, Vite, HTML, and CSS.
+Do not introduce React, Angular, a backend, or a database.
+Target the Windows directory C:\code\pok.
+Keep application logic separate from PvPoke data-import logic.
+Use real PvPoke ranking data as soon as data integration is implemented.
+Never present illustrative rankings as factual results.
+Preserve unique Pokémon and form identifiers.
+Build the evolution-family table as the primary interface.
+Use the highest-performing eligible family member for each league's summary tier.
+Implement the agreed S/A/B/C/D color scheme.
+Keep tier calculation configurable.
+Make the interface responsive and keyboard-accessible.
+Provide clear commands for installing dependencies, running locally, testing, and building.
+Validate data integrity before displaying imported rankings.
+Keep the implementation compatible with future client-side IV ranking calculations.
+Include appropriate third-party attribution and license notices.
+Prefer simple, maintainable solutions over additional dependencies.
+
+Start by implementing Phases 1–4. Do not begin the IV calculator until the evolution-family PvP evaluator works correctly.
+
+Final Project Vision
+
+The finished application should function as a PvP-focused Pokédex.
+
+A player can browse every Pokémon family, immediately recognize promising PvP candidates through color-coded tiers, inspect individual evolutions, and identify the best league for each Pokémon.
+
+Later, the same interface will allow players to enter their Pokémon's IVs and determine whether their particular specimen is worth investing in.
+
+The primary goal is not to recreate PvPoke. It is to turn PvPoke's detailed simulation results into a faster, simpler, evolution-aware Pokémon investment decision tool.
