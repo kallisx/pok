@@ -1,0 +1,143 @@
+:root {
+  color-scheme: dark;
+  --bg: #14181d;
+  --surface: #1c2229;
+  --border: #2f3842;
+  --text: #eef1f4;
+  --muted: #a5b0bb;
+
+  --tier-s: #00e676;
+  --tier-a: #66bb6a;
+  --tier-b: #c0ca33;
+  --tier-c: #ffb74d;
+  --tier-d: #ef5350;
+  --tier-none: #757575;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.4 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+header p {
+  margin: 0.25rem 0 1rem;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--tier-c);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+tbody tr:hover {
+  background: var(--surface);
+}
+
+.dex {
+  width: 3.5rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.league {
+  width: 5.5rem;
+  text-align: center;
+}
+
+.tier {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2rem;
+  border-radius: 5px;
+  background: var(--tier-none);
+  color: #fff;
+  font-weight: 700;
+}
+
+.tier[data-tier] {
+  color: #10151a;
+}
+
+.tier[data-tier="S"] { background: var(--tier-s); }
+.tier[data-tier="A"] { background: var(--tier-a); }
+.tier[data-tier="B"] { background: var(--tier-b); }
+.tier[data-tier="C"] { background: var(--tier-c); }
+.tier[data-tier="D"] { background: var(--tier-d); }
+
+footer {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 36rem) {
+  body {
+    padding-inline: 0.5rem;
+  }
+
+  th,
+  td {
+    padding: 0.4rem 0.25rem;
+  }
+
+  .dex {
+    width: 2.25rem;
+    font-size: 0.8rem;
+  }
+
+  .league {
+    width: 3.25rem;
+  }
+}

@@ -26,11 +26,11 @@ No backend or database.
 Fast client-side lookups.
 Use existing PvPoke simulation results.
 Clear, color-coded viability classifications.
-Evaluate entire evolution families, not just individual Pokémon.
+Evaluate entire evolution lines, not just individual Pokémon.
 Support future IV ranking calculations.
 Keep data acquisition separate from the user interface.
 Make the application usable on desktop and mobile.
-Keep hosting and operating costs effectively zero.
+Keep hosting and operating costs at zero by staying within free tiers.
 2. Technology Stack
 Component	Technology
 Programming language	TypeScript
@@ -44,8 +44,9 @@ Development editor	Visual Studio Code
 Browser	Edge / Chrome
 Data format	JSON
 Data processing	Node.js scripts
-Hosting	GitHub Pages or Cloudflare Pages
-Automated updates	GitHub Actions
+Testing	Vitest
+Hosting	GitHub Pages (public repository, free tier)
+Automated updates	GitHub Actions (free for public repositories)
 Backend	None
 Database	None
 Development setup
@@ -70,23 +71,30 @@ Production build:
 npm run build
 
 
-The resulting static files can be deployed to a static hosting service.
+Tests:
+
+npm test
+
+
+The resulting static files in dist are deployed to GitHub Pages.
 
 3. Primary Use Cases
-UC1: Browse all Pokémon by evolution family
+UC1: Browse all Pokémon by evolution line
 
 Priority: Critical, MVP
 
 Description
 
-The user opens the website and sees a table containing all Pokémon evolution families.
+The user opens the website and sees a table containing all Pokémon evolution lines.
 
-Families are sorted by their lowest National Pokédex number.
+An evolution line is the set of Pokémon connected by actual evolution. It is narrower than PvPoke's family: Kantonian, Alolan, and Galarian Meowth share a PvPoke family but are three separate lines, because a Galarian Meowth cannot become Persian.
+
+Lines are sorted by their lowest National Pokédex number.
 
 Each row displays:
 
 Pokédex number
-Evolution family
+Evolution line
 Great League tier
 Ultra League tier
 Master League tier
@@ -94,23 +102,26 @@ Example
 
 The following tiers are illustrative.
 
-#	Evolution family	Great	Ultra	Master
+#	Evolution line	Great	Ultra	Master
 001	Bulbasaur → Ivysaur → Venusaur	A	A	D
 004	Charmander → Charmeleon → Charizard	A	A	C
 007	Squirtle → Wartortle → Blastoise	C	C	D
 Business rules
-One row represents one evolution family.
-The displayed league tier represents the strongest eligible family member.
+One row represents one evolution line.
+The displayed league tier represents the strongest ranked member of the line.
 Different evolutions may be strongest in different leagues.
-Family ordering follows National Pokédex numbering.
-Branching evolutions must be supported.
+Ordering follows National Pokédex numbering. Ties are broken by the root species identifier.
+Branching evolutions stay in one row (for example Eevee, or Cubone with both Marowak forms).
+Regional forms with their own evolution path get their own row, labelled with the form.
 Pokémon without evolutions must also appear.
-Regional forms and special forms require explicit handling.
+Shadow variants belong to the row of their non-Shadow counterpart and do not affect the row tier by default (see UC5).
+Mega Evolutions are excluded from the MVP. PvPoke excludes them from the standard league rankings.
 Acceptance criteria
-All supported Pokémon families appear.
-No family is duplicated unintentionally.
+All supported Pokémon lines appear.
+No line is duplicated unintentionally.
 Sorting is deterministic.
-The strongest family member is correctly identified independently for each league.
+The strongest member is correctly identified independently for each league.
+A row never credits a Pokémon with a result it cannot evolve into.
 UC2: Identify Pokémon usefulness using color-coded tiers
 
 Priority: Critical, MVP
@@ -126,32 +137,43 @@ A	Very strong	Green	#66BB6A
 B	Good	Yellow-green	#C0CA33
 C	Situational	Amber	#FFB74D
 D	Weak	Red	#EF5350
-N/A	Ineligible	Gray	#757575
+–	No tier (see ranking status below)	Gray	#757575
 
 S should be the brightest green, with A remaining clearly green.
 
 Tier letters must remain visible alongside colors.
 
-Initial proposed score thresholds
-PvPoke score	Tier
-95–100	S
-90–94.9	A
-85–89.9	B
-75–84.9	C
-Below 75	D
+Tier cutoffs by ranking position
 
-Important: These thresholds are provisional, not finalized.
+Tiers follow the position in the PvPoke Overall list, not the score.
 
-Before implementation, analyze actual PvPoke score distributions for Great, Ultra, and Master League.
+Tier	Great and Ultra	Master
+S	Rank 1–25	Rank 1–10
+A	Rank 26–75	Rank 11–25
+B	Rank 76–150	Rank 26–50
+C	Rank 151–300	Rank 51–100
+D	Below 300	Below 100
 
-The final classification may use league-specific thresholds or a combination of score and ranking position.
+These cutoffs are starting values. Keep them in one configuration file so they can be tuned without other code changes.
 
-Important distinctions
-Ineligible: Cannot participate under league rules.
-Unranked: Eligible but missing from the ranking dataset.
-D: Ranked but considered weak.
+Reason: fixed score thresholds were tested against PvPoke data on 2026-12-22. With S at 95+, no Pokémon reached S in Great or Ultra League, and only two did in Master League. Scores are also distributed differently in each league.
 
-Low maximum CP alone does not make a Pokémon ineligible for Great or Ultra League.
+The PvPoke score is still displayed in the details.
+
+Ranking status
+
+Every Pokémon has exactly one status per league:
+
+Status	Meaning	Display
+ranked	Present in the league ranking	Tier letter
+unranked	Released, but not in PvPoke's ranking (often because its CP is too low)	– with "Not ranked"
+ineligible	Cannot participate under league rules	– with "Ineligible"
+unreleased	Not yet available in Pokémon GO	Hidden by default
+missing	Source data is absent or invalid	– with "No data", and reported by validation
+
+Only ranked Pokémon receive a tier. No other status may be shown as D.
+
+Low maximum CP alone does not make a Pokémon ineligible for Great or Ultra League. It is unranked.
 
 UC3: Inspect individual evolutions
 
@@ -159,7 +181,7 @@ Priority: Critical, MVP
 
 Description
 
-Clicking an evolution-family row expands it to display every family member.
+Clicking an evolution-line row expands it to display every member, including Shadow variants.
 
 Example
 Pokémon	Great	Ultra	Master
@@ -179,12 +201,19 @@ Great League rank and tier
 Ultra League rank and tier
 Master League rank and tier
 PvPoke performance score
-Recommended moveset
+Recommended moveset, with exclusive moves marked
+XL Candy indicator
+Cost of the second charged move
 Business rules
 Evolution stages are evaluated independently.
-Family-level tiers are derived from individual results.
-Shadow variants should be treated separately.
+Row tiers are derived from individual results.
+Shadow variants are listed separately from their normal counterparts.
 Regional and alternate forms must not be confused with normal evolutions.
+
+Investment cost
+
+XL Candy indicator: shown when PvPoke's default level for the league (defaultIVs) is above 40. In Master League, reaching the maximum level always requires XL Candy, so state this once instead of flagging every Pokémon.
+Second move cost: taken from thirdMoveCost in the PvPoke game master.
 UC4: Search for Pokémon
 
 Priority: High, MVP
@@ -196,7 +225,7 @@ The user can search for any Pokémon by name.
 Search should match:
 
 Pokémon name
-Evolution family
+Any member of the evolution line
 National Pokédex number
 Example
 
@@ -204,7 +233,13 @@ Searching for Mudkip returns:
 
 Mudkip → Marshtomp → Swampert
 
-The user can immediately see which evolution performs best in each league.
+The result must answer the user's question directly with a short summary for the searched Pokémon.
+
+Example (tiers illustrative):
+
+Mudkip: evolve to Swampert. Great A, Ultra A. Needs Hydro Cannon ★
+
+The summary only considers the searched Pokémon and what it can still evolve into. Searching for Ivysaur must not recommend Bulbasaur.
 
 Requirements
 Case-insensitive search.
@@ -220,23 +255,33 @@ UC5: Filter and sort the Pokédex
 Priority: High, MVP
 
 Filters
-Great League
-Ultra League
-Master League
+League: any (default), Great, Ultra, or Master
 Minimum viability tier
-Only show families with useful Pokémon
-Include or exclude Shadow variants
+Include Shadow variants (default: off)
+
+Filter rules
+
+With a league selected, the minimum tier applies to that league.
+With "any", a row matches when at least one league meets the minimum tier.
+Rows without any ranked member are hidden whenever a minimum tier is set.
+Selecting A shows A-tier and S-tier rows.
+
+Shadow toggle
+
+Off: row tiers use non-Shadow members only. Shadow variants remain visible in the expanded row.
+On: row tiers are recalculated with Shadow variants included, and a row whose best member is a Shadow is marked as such.
+
 Sorting
 National Pokédex number, default
-Great League viability
-Ultra League viability
-Master League viability
+Great League rank
+Ultra League rank
+Master League rank
 
-The minimum-tier filter should support selecting, for example, only A-tier and S-tier families.
+League sorting uses the best member's rank. Rows without a rank come last.
 
 UC6: Display recommended PvP moves
 
-Priority: High, MVP or early enhancement
+Priority: High, MVP
 
 Description
 
@@ -261,10 +306,13 @@ The star indicates that the recommended performance depends on a special move.
 
 Requirements
 Distinguish ordinary moves from exclusive moves.
-Identify moves requiring an Elite TM or event evolution.
+Read exclusive moves from eliteMoves and legacyMoves in the PvPoke game master. No additional source is needed.
 Do not assume all recommended moves are currently obtainable with regular TMs.
+Place the star on the row tier when the best member's recommended moveset contains an exclusive move.
 
-Move availability metadata may require an additional source beyond the ranking files.
+This matters in practice: on 2026-12-22, 34 of the top 100 Great League Pokémon had an exclusive move in their recommended moveset.
+
+Limitation: the source does not state whether a move can also be obtained by evolving during an event. Describe the star as "Exclusive move: Elite TM or special event", without promising a specific method.
 
 4. PvP Ranking Data
 Primary source
@@ -277,7 +325,15 @@ The project publishes precomputed rankings and Pokémon game data.
 
 Prefer importing published JSON files over scraping rendered HTML.
 
-Retain required license notices and attribution.
+PvPoke is MIT-licensed. Include its copyright and license notice in LICENSES.md and link to it from the site.
+
+State on the site that it is unofficial and not affiliated with Niantic, Nintendo, or The Pokémon Company. Do not use official artwork or sprites.
+
+Game master file
+
+src/data/gamemaster.json
+
+This one file provides Pokédex numbers, forms, types, base stats, evolution parents, exclusive moves, release status, default levels, move names, and the Great League ineligible list.
 
 Ranking files
 
@@ -374,12 +430,7 @@ Design decision
 
 Use Overall as the primary tier indicator.
 
-Initially consider importing:
-
-Overall
-Leads
-Closers
-Switches
+Each entry in the Overall files contains a scores array with the role scores. The order appears to be: leads, closers, switches, chargers, attackers, consistency. This was confirmed for one Pokémon only, so verify it across the full dataset before use. If it holds, the separate role files do not need to be downloaded.
 
 These can help identify Pokémon that are valuable in specialized roles despite mediocre overall rankings.
 
@@ -405,11 +456,22 @@ Pokémon without evolutions
 Regional forms
 Alternate forms
 Shadow variants
-Evolution families containing multiple viable PvP options
+Evolution lines containing multiple viable PvP options
+Building evolution lines
+Read family.id and family.parent from the PvPoke game master.
+Exclude Mega Evolutions and unreleased Pokémon.
+Connect each Pokémon to its parent. Each connected group is one evolution line.
+Merge each Shadow variant into the line of its non-Shadow counterpart.
+For Pokémon without family data (for example Lapras), group by Pokédex number and regional form, so that Lapras and Shadow Lapras share a row.
+Apply a small, documented overrides file for source errors and exceptions such as costume forms.
+
+Known source error: Mega Slowbro is listed with Galarian Slowpoke as its parent. It does not affect the MVP, but shows why overrides are needed.
+
 Proposed model
-interface EvolutionFamily {
-  dex: number;
-  familyId: string;
+interface EvolutionLine {
+  dex: number;          // lowest National Pokédex number in the line
+  lineId: string;       // speciesId of the root member
+  form?: string;        // for example "Galarian"
   members: PokemonMember[];
 }
 
@@ -419,12 +481,15 @@ interface PokemonMember {
   dex: number;
   evolvesFrom?: string;
   form?: string;
+  shadow: boolean;
+  released: boolean;
+  secondMoveCost?: number;
 }
 
 
-Evolution relationships should come from verified Pokémon data rather than being inferred from names.
+Evolution relationships must not be inferred from names.
 
-The family identifier should remain stable across data updates.
+The line identifier should remain stable across data updates.
 
 7. Processed Application Data
 
@@ -432,57 +497,63 @@ Raw PvPoke files should not be the primary runtime data format.
 
 Instead, create a preprocessing script that generates compact application-specific JSON.
 
+A trial extraction of rank, score, and moveset for three leagues reduced about 2.6 MB of source data to about 160 KB (32 KB compressed).
+
 Proposed ranking structure
 type League = "great" | "ultra" | "master";
 
 type Tier = "S" | "A" | "B" | "C" | "D";
 
-interface LeagueRanking {
-  eligible: boolean;
-  ranked: boolean;
+type RankingStatus =
+  | "ranked"
+  | "unranked"
+  | "ineligible"
+  | "unreleased"
+  | "missing";
 
+interface LeagueRanking {
+  status: RankingStatus;
+
+  // Present only when status is "ranked"
   rank?: number;
   score?: number;
   tier?: Tier;
-
-  leadRank?: number;
-  switchRank?: number;
-  closerRank?: number;
-
   moves?: string[];
+  exclusiveMoves?: string[];
+  needsXL?: boolean;
+
+  // Added in Phase 5
+  roleScores?: number[];
 }
 
 interface PokemonPvPData {
   speciesId: string;
-
-  leagues: Partial<
-    Record<League, LeagueRanking>
-  >;
+  leagues: Record<League, LeagueRanking>;
 }
 
-Family-level aggregation
+Row-level aggregation
 
-For every family and league:
+For every evolution line and league:
 
-Identify all eligible family members.
-Retrieve their PvP rankings.
-Determine the strongest member.
-Assign the family-level tier.
+Take the ranked members, excluding Shadow variants unless the toggle is on.
+Select the member with the lowest rank number.
+Use that member's tier as the row tier.
 Preserve the winning Pokémon's identifier.
 Preserve individual rankings for expanded details.
 
-The exact method for selecting the strongest member should be consistent with the finalized tier methodology.
+Precompute two results per league, bestNormal and bestWithShadow, so the toggle needs no recalculation in the browser.
 
 Example
 {
   "dex": 1,
-  "familyId": "bulbasaur",
+  "lineId": "bulbasaur",
   "members": [
     "bulbasaur",
     "ivysaur",
-    "venusaur"
+    "venusaur",
+    "venusaur_shadow"
   ],
-  "best": {
+  "bestNormal": {
     "great": {
       "pokemon": "venusaur",
       "tier": "A",
@@ -510,12 +581,12 @@ Header
 
 Application name
 Data update date
-Data source attribution
+Data source attribution and unofficial-site disclaimer
 
 Controls
 
 Search field
-League filters
+League filter
 Minimum-tier selector
 Sorting selector
 Shadow Pokémon toggle
@@ -523,7 +594,7 @@ Shadow Pokémon toggle
 Main table
 
 Pokédex number
-Evolution family
+Evolution line
 Great League
 Ultra League
 Master League
@@ -536,11 +607,12 @@ PvPoke score
 Tier
 Recommended moves
 Exclusive move indicator
+XL Candy indicator and second move cost
 Visual design
 Compact and information-dense.
 Strong color coding.
 Readable typography.
-Clear separation between families.
+Clear separation between evolution lines.
 Responsive layout.
 Keyboard-accessible controls.
 Tier letters always visible, not color alone.
@@ -549,12 +621,12 @@ Mobile layout
 On smaller screens:
 
 Preserve the three league columns where practical.
-Allow long evolution names to wrap or use a shortened family label.
+Allow long evolution names to wrap or use a shortened line label.
 Keep tier cells large enough to tap.
 Avoid unnecessary horizontal scrolling.
 9. Future Feature: IV Rank Evaluator
 
-Priority: Phase 2
+Priority: Post-MVP (Phase 7)
 
 Use case
 
@@ -630,21 +702,26 @@ Objective
 Keep rankings current without requiring live API requests from users.
 
 Proposed process
-Download PvPoke ranking JSON files.
-Download or update Pokémon Game Master data.
+Resolve the current PvPoke commit and download all files from that same commit.
+Download the Overall ranking files and gamemaster.json.
 Validate the source data.
 Extract required fields.
-Construct evolution-family relationships.
+Construct evolution lines.
 Generate league rankings.
 Calculate application-specific tiers.
 Generate compact JSON files.
-Record source version and update date.
+Record the PvPoke commit identifier and its date.
 Build and deploy the website.
 Automation
 
-Use GitHub Actions.
+Use GitHub Actions with a daily schedule and a manual trigger. Skip the rebuild when the PvPoke commit is unchanged.
 
-Suggested schedule: daily.
+Free-tier operation
+
+Keep the repository public. GitHub Actions on standard runners and GitHub Pages are then free.
+Do not use larger runners, paid add-ons, or a custom domain that costs money.
+Do not store secrets or personal data in the repository. The pipeline only reads public files and needs no API keys beyond the token GitHub provides automatically.
+GitHub disables scheduled workflows in public repositories after 60 days without repository activity. If that happens, re-enable the workflow manually. The displayed data date makes stale data visible.
 
 Error handling
 Validate JSON structure.
@@ -653,15 +730,11 @@ Detect duplicate entries.
 Preserve the previous valid dataset if an update fails.
 Report source update failures.
 Avoid publishing incomplete ranking data.
+Stop the update if the number of ranked Pokémon in a league falls by more than 10% compared with the previous dataset.
+Report every ranked identifier that is missing from the game master.
 Important requirement
 
-The application must distinguish between:
-
-A Pokémon missing from the source.
-A Pokémon ineligible for a league.
-A Pokémon ranked poorly.
-
-Missing data must not automatically become D-tier.
+Apply the ranking statuses defined in UC2. Missing data must never become D-tier.
 
 11. Proposed Directory Structure
 C:\code\pok\
@@ -681,16 +754,20 @@ C:\code\pok\
 │   │   ├── pokemon-table.ts
 │   │   ├── pokemon-row.ts
 │   │   ├── tier-badge.ts
-│   │   └── search-controls.ts
+│   │   ├── search-controls.ts
+│   │   └── search-summary.ts
 │   │
 │   ├── data\
 │   │   ├── pokemon.ts
 │   │   ├── rankings.ts
 │   │   └── evolutions.ts
 │   │
+│   ├── config\
+│   │   └── tier-cutoffs.ts
+│   │
 │   ├── logic\
 │   │   ├── tiers.ts
-│   │   ├── family-ranking.ts
+│   │   ├── line-ranking.ts
 │   │   └── filters.ts
 │   │
 │   └── types\
@@ -703,14 +780,21 @@ C:\code\pok\
 │       └── metadata.json
 │
 ├── scripts\
-│   ├── update-data.mjs
-│   ├── process-rankings.mjs
-│   └── validate-data.mjs
+│   ├── update-data.ts
+│   ├── process-rankings.ts
+│   ├── build-evolutions.ts
+│   ├── evolution-overrides.json
+│   └── validate-data.ts
+│
+├── tests\
 │
 └── .github\
     └── workflows\
-        └── update-data.yml
+        ├── update-data.yml
+        └── deploy.yml
 
+
+Scripts are written in TypeScript so they share types with the application.
 
 The structure can be simplified if individual modules remain small.
 
@@ -723,12 +807,14 @@ Goal: Runnable local TypeScript application.
 
 Tasks:
 
+Initialize a local Git repository.
 Initialize Vite with vanilla TypeScript.
 Configure TypeScript.
 Create basic application layout.
 Implement reusable tier badges.
 Add responsive styling.
 Configure production build.
+Configure Vitest.
 
 Deliverable: Application starts locally and displays a sample table.
 
@@ -736,31 +822,33 @@ Sample data must be clearly identified as illustrative.
 
 Phase 2: PvPoke data integration
 
-Goal: Use real ranking data.
+Goal: Use real ranking data with final tiers.
 
 Tasks:
 
 Implement PvPoke JSON importer.
+Import the PvPoke game master.
 Parse Great, Ultra, and Master League rankings.
 Preserve Pokémon form identifiers.
-Extract scores, ranks, and movesets.
+Extract scores, ranks, movesets, and exclusive moves.
+Assign ranking statuses.
+Implement rank-based tiers from the configuration file.
 Implement data validation.
 Generate compact JSON.
 
-Deliverable: Accurate species-level PvP rankings.
+Deliverable: Accurate species-level PvP rankings and tiers.
 
-Phase 3: Evolution families
+Phase 3: Evolution lines
 
-Goal: Complete evolution-family table.
+Goal: Complete evolution-line table.
 
 Tasks:
 
-Import evolution relationships.
-Group Pokémon into families.
-Handle branching evolutions.
-Implement family-level best rankings.
+Build evolution lines from the game master.
+Handle branching evolutions, regional forms, and Pokémon without family data.
+Implement row-level best rankings, with and without Shadow variants.
 Sort by National Pokédex number.
-Implement expandable family rows.
+Implement expandable rows with moves, exclusive move star, and investment cost.
 
 Deliverable: Functional PvP Pokédex.
 
@@ -773,10 +861,11 @@ Tasks:
 Pokémon name search.
 Search by evolution member.
 Pokédex number search.
-League filters.
-Tier filters.
+Direct-answer search summary.
+League filter.
+Tier filter.
 Sorting.
-Shadow variant handling.
+Shadow toggle.
 
 Deliverable: Fully usable MVP.
 
@@ -786,12 +875,9 @@ Goal: Improve usefulness recommendations.
 
 Tasks:
 
-Analyze actual PvPoke score distributions.
-Finalize S/A/B/C/D thresholds.
-Validate classifications against real rankings.
-Add role-specific rankings.
-Identify recommended moves.
-Add exclusive move indicators.
+Review tier cutoffs against player expectations and adjust the configuration.
+Verify the order of the role scores.
+Add role-specific recommendations.
 
 Deliverable: More informative PvP viability evaluations.
 
@@ -801,12 +887,14 @@ Goal: Publish and maintain the website.
 
 Tasks:
 
+Create a public GitHub repository.
+Configure the Vite base path for GitHub Pages.
 GitHub Actions data refresh.
 Source-data validation.
-Automatic static build.
-Deploy to GitHub Pages or Cloudflare Pages.
+Automatic tests and static build.
+Deploy to GitHub Pages.
 Display data update date.
-Add source attribution and license information.
+Add source attribution, license information, and disclaimer.
 
 Deliverable: Publicly accessible website.
 
@@ -835,11 +923,21 @@ Verify:
 Pokémon identifiers match PvPoke.
 Ranking positions match source ordering.
 Scores are preserved correctly.
-Evolution families are complete.
+Evolution lines are complete.
 Branching evolutions work.
 Alternate forms remain distinct.
 Shadow variants are not mixed with normal variants.
-Missing data is handled correctly.
+Each ranking status is assigned correctly.
+
+Fixed test cases
+
+Eevee: one line with all evolutions.
+Meowth: separate Kantonian, Alolan, and Galarian lines.
+Cubone: one line containing both Marowak forms.
+Slowpoke: separate Kantonian and Galarian lines, no Mega Evolution.
+Lapras: one row including its Shadow variant, despite missing family data.
+Pikachu: sorted under #025 although Pichu is #172.
+Charmander: unranked in Great League, not D (true on 2026-12-22, so use a saved data sample).
 UI functionality
 
 Verify:
@@ -848,7 +946,9 @@ Search works with partial names.
 Filtering produces correct results.
 Sorting is stable.
 Expanded rows show the correct evolutions.
-Family tiers reflect the strongest eligible member.
+Row tiers reflect the strongest ranked member, with the Shadow toggle both on and off.
+A minimum-tier filter works for one league and for any league.
+The search summary only recommends reachable evolutions.
 Tier colors are consistent.
 Mobile layouts remain usable.
 IV calculations
@@ -871,83 +971,72 @@ Database	None
 Primary ranking source	PvPoke
 Data acquisition	Published JSON files, not HTML scraping
 Runtime rankings	Precomputed JSON lookups
-Main interface	Evolution-family table
+Main interface	Evolution-line table
 Default ordering	National Pokédex
-Family tier	Best-performing eligible evolution
+Row unit	One row per actual evolution line
+Row tier	Best-ranked member, Shadow excluded by default
 Supported initial leagues	Great, Ultra, Master
-Tier system	S/A/B/C/D
+Tier system	S/A/B/C/D by ranking position, configurable
 Tier colors	Bright green through red
 Primary performance metric	PvPoke Overall ranking
 Secondary metrics	Leads, Closers, Switches
-Individual Pokémon details	Expandable family rows
-Search	Pokémon name, evolution family, Pokédex number
+Individual Pokémon details	Expandable rows
+Shadow variants	Inside expanded rows, optional toggle for row tiers
+Mega Evolutions	Excluded from the MVP
+Search	Pokémon name, evolution line, Pokédex number
 Move recommendations	PvPoke recommended movesets
-Exclusive moves	Visually flagged
+Exclusive moves	Visually flagged, from the PvPoke game master
+Evolution data	PvPoke game master plus overrides file
 IV rankings	Future client-side calculations
 Development OS	Windows
 Local project path	C:\code\pok
-Hosting	GitHub Pages or Cloudflare Pages
-Updates	Planned GitHub Actions automation
+Hosting	GitHub Pages, public repository, free tier only
+Updates	Daily GitHub Actions automation
+Testing	Vitest
 15. Decisions Still Open
 
 These require validation or implementation choices.
 
-1. Final tier thresholds
+1. Tier cutoff tuning
 
-The proposed score thresholds are not finalized.
+The rank-based method is decided. The exact cutoffs may be adjusted after using the application.
 
-Analyze real ranking distributions before deciding.
+2. Ultra League ineligibility
 
-2. Ranking score versus ranking position
+The PvPoke game master lists ineligible Pokémon for Great League only. Until a reliable rule for Ultra League is found, show affected Pokémon as unranked.
 
-Decide whether tiers should primarily follow:
+3. Event-obtainable moves
 
-PvPoke score
-Absolute ranking position
-League-relative percentile
-A combination of these
-3. Alternate forms and evolution-family grouping
+The source does not distinguish Elite TM moves from moves available through event evolution.
 
-Define consistent rules for regional forms, branching evolutions, and special forms.
+4. Costume forms
 
-4. Shadow Pokémon presentation
+Decide which costume forms to hide or merge, using the overrides file.
 
-Choose whether Shadow Pokémon appear:
+5. Special PvP formats
 
-Within expanded evolution-family rows
-As separate rows
-Behind an optional toggle
-5. Exclusive move metadata
-
-Identify a reliable source for move availability and Elite TM requirements.
-
-6. Special PvP formats
-
-Little Cup and limited-time themed cups are outside the initial scope but should remain possible future additions.
-
-7. Deployment provider
-
-Choose between GitHub Pages and Cloudflare Pages.
+Little Cup, Mega leagues, and limited-time themed cups are outside the initial scope but should remain possible future additions.
 
 16. MVP Definition of Done
 
-The first release is complete when:
+The MVP is complete after Phases 1–4, when:
 
 Application runs locally using npm run dev.
 Application builds using npm run build.
-All supported evolution families are listed.
-Families are sorted by National Pokédex number.
+Automated tests pass using npm test.
+All supported evolution lines are listed.
+Lines are sorted by National Pokédex number.
 Great, Ultra, and Master League rankings are imported.
-Each family displays its strongest Pokémon's tier per league.
+Each row displays its strongest Pokémon's tier per league.
 Tiers use the agreed color scheme.
-Clicking a family displays individual evolution rankings.
-Pokémon search works.
+Clicking a row displays individual evolution rankings, recommended moves, and exclusive move indicators.
+Pokémon search works and gives a direct answer.
 Tier filtering works.
 League sorting works.
 Shadow and alternate forms are handled consistently.
-Missing rankings are distinguished from ineligibility.
+All ranking statuses are distinguished, and none is shown as D.
 Rankings use real PvPoke data rather than illustrative values.
-Data source and update date are displayed.
+Data source, update date, license notice, and disclaimer are displayed.
 Layout works on desktop and mobile.
 17. Instructions for the Implementing AI or Developer
 
@@ -962,10 +1051,10 @@ Keep application logic separate from PvPoke data-import logic.
 Use real PvPoke ranking data as soon as data integration is implemented.
 Never present illustrative rankings as factual results.
 Preserve unique Pokémon and form identifiers.
-Build the evolution-family table as the primary interface.
-Use the highest-performing eligible family member for each league's summary tier.
+Build the evolution-line table as the primary interface.
+Use the best-ranked member for each league's row tier, following the Shadow toggle.
 Implement the agreed S/A/B/C/D color scheme.
-Keep tier calculation configurable.
+Keep tier cutoffs in one configuration file.
 Make the interface responsive and keyboard-accessible.
 Provide clear commands for installing dependencies, running locally, testing, and building.
 Validate data integrity before displaying imported rankings.
@@ -973,13 +1062,15 @@ Keep the implementation compatible with future client-side IV ranking calculatio
 Include appropriate third-party attribution and license notices.
 Prefer simple, maintainable solutions over additional dependencies.
 
-Start by implementing Phases 1–4. Do not begin the IV calculator until the evolution-family PvP evaluator works correctly.
+Start by implementing Phases 1–4. Do not begin the IV calculator until the evolution-line PvP evaluator works correctly.
+
+Do not create the public repository or publish anything without the owner's approval.
 
 Final Project Vision
 
 The finished application should function as a PvP-focused Pokédex.
 
-A player can browse every Pokémon family, immediately recognize promising PvP candidates through color-coded tiers, inspect individual evolutions, and identify the best league for each Pokémon.
+A player can browse every Pokémon evolution line, immediately recognize promising PvP candidates through color-coded tiers, inspect individual evolutions, and identify the best league for each Pokémon.
 
 Later, the same interface will allow players to enter their Pokémon's IVs and determine whether their particular specimen is worth investing in.
 
