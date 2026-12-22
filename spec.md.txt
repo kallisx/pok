@@ -111,8 +111,8 @@ One row represents one evolution line.
 The displayed league tier represents the strongest ranked member of the line.
 Different evolutions may be strongest in different leagues.
 Ordering follows National Pokédex numbering. Ties are broken by the root species identifier.
-Branching evolutions stay in one row (for example Eevee, or Cubone with both Marowak forms).
-Regional forms with their own evolution path get their own row, labelled with the form.
+Branching evolutions stay in one row (for example Eevee).
+Regional forms always get their own row, labelled with the form. This includes forms such as Alolan Marowak and Galarian Weezing, because evolving a regular Pokémon into them may only be possible during special events.
 Pokémon without evolutions must also appear.
 Shadow variants belong to the row of their non-Shadow counterpart and do not affect the row tier by default (see UC5).
 Mega Evolutions are excluded from the MVP. PvPoke excludes them from the standard league rankings.
@@ -472,7 +472,7 @@ All source links were reviewed on 2026-12-22. About a dozen were wrong or missin
 Costume Pikachu are separate lines, because they cannot be obtained by evolving Pichu.
 PvPoke marks some obtainable Pokémon as unreleased (Cosmog, Cosmoem, Spewpa). Treat a Pokémon as released when something that evolves from it is released.
 A Shadow variant only evolves from a Shadow variant.
-Regional forms of a regular parent (for example Alolan Marowak from Cubone) are flagged, because that evolution may only be possible during special events.
+Regional forms of a regular parent (for example Alolan Marowak from Cubone) are flagged and start their own line. The details explain that the evolution may be limited to special events.
 
 Proposed model
 interface EvolutionLine {
@@ -945,7 +945,7 @@ Fixed test cases
 
 Eevee: one line with all evolutions.
 Meowth: separate Kantonian, Alolan, and Galarian lines.
-Cubone: one line containing both Marowak forms.
+Cubone: regular Marowak only. Alolan Marowak has its own line.
 Slowpoke: separate Kantonian and Galarian lines, no Mega Evolution.
 Lapras: one row including its Shadow variant, despite missing family data.
 Pikachu: sorted under #025 although Pichu is #172.

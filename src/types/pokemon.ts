@@ -23,7 +23,10 @@ export interface PokemonMember {
   name: string;
   dex: number;
   evolvesFrom?: string;
-  /** Regional form of a regular parent, for example Alolan Marowak from Cubone. */
+  /**
+   * Regional form of a regular parent, for example Alolan Marowak from Cubone.
+   * That evolution may be limited to events, so there is no evolvesFrom link.
+   */
   regionalBranch?: true;
   form?: string;
   shadow: boolean;

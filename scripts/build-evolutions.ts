@@ -34,7 +34,11 @@ function markReleasedAncestors(pokemon: PokemonMember[]): PokemonMember[] {
   return pokemon.map((member) => ({ ...member, released: released.has(member.speciesId) }));
 }
 
-/** Applies overrides to normal and Shadow variants alike, and flags regional branches. */
+/**
+ * Applies overrides to normal and Shadow variants alike. Regional forms of a
+ * regular parent are flagged and unlinked, so they start a line of their own:
+ * ordinary Koffing should not get credit for Galarian Weezing.
+ */
 export function correctEvolutions(
   pokemon: PokemonMember[],
   overrides: EvolutionOverrides,
@@ -53,11 +57,8 @@ export function correctEvolutions(
     const parent = parentId === undefined ? undefined : byId.get(parentId);
     // A Shadow Pokémon only evolves from a Shadow Pokémon.
     if (!parent || parent.shadow !== member.shadow) return rest;
-    return {
-      ...rest,
-      evolvesFrom: parent.speciesId,
-      ...(isRegional(member) && !isRegional(parent) && { regionalBranch: true as const }),
-    };
+    if (isRegional(member) && !isRegional(parent)) return { ...rest, regionalBranch: true };
+    return { ...rest, evolvesFrom: parent.speciesId };
   });
   return markReleasedAncestors(corrected);
 }

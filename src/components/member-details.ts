@@ -49,7 +49,7 @@ function describe(member: PokemonPvPData): string {
     notes.push(`Second charged move: ${cost.toLocaleString("en-US")} Stardust`);
   }
   if (member.regionalBranch) {
-    notes.push("Regional form: evolving into it may only be possible during special events");
+    notes.push("Evolving a regular Pokémon into this regional form may only be possible during special events");
   }
   return notes.join(". ");
 }

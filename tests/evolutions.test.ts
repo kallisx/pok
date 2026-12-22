@@ -52,11 +52,16 @@ describe("generated evolution lines", () => {
     ["meowth", "Meowth → Persian"],
     ["meowth_alolan", "Meowth (Alolan) → Persian (Alolan)"],
     ["meowth_galarian", "Meowth (Galarian) → Perrserker"],
-    ["cubone", "Cubone → Marowak / Marowak (Alolan)"],
+    ["cubone", "Cubone → Marowak"],
+    ["marowak_alolan", "Marowak (Alolan)"],
+    ["koffing", "Koffing → Weezing"],
+    ["weezing_galarian", "Weezing (Galarian)"],
+    ["goomy", "Goomy → Sliggoo → Goodra"],
+    ["goodra_hisuian", "Sliggoo (Hisuian) → Goodra (Hisuian)"],
     ["slowpoke", "Slowpoke → Slowbro / Slowking"],
     ["slowpoke_galarian", "Slowpoke (Galarian) → Slowbro (Galarian) / Slowking (Galarian)"],
     ["lapras", "Lapras"],
-    ["pikachu", "Pichu → Pikachu → Raichu / Raichu (Alolan)"],
+    ["pikachu", "Pichu → Pikachu → Raichu"],
     ["raticate", "Rattata → Raticate"],
     ["cursola", "Corsola (Galarian) → Cursola"],
     ["zoroark_hisuian", "Zorua (Hisuian) → Zoroark (Hisuian)"],
@@ -126,7 +131,7 @@ describe("evolution overrides", () => {
     ]);
   });
 
-  it("flags only regional forms of a regular parent", () => {
+  it("flags and unlinks only regional forms of a regular parent", () => {
     const corrected = correctEvolutions(
       [
         member("a"),
@@ -136,6 +141,7 @@ describe("evolution overrides", () => {
       none,
     );
     expect(corrected.map((entry) => entry.regionalBranch)).toEqual([undefined, true, undefined]);
+    expect(corrected.map((entry) => entry.evolvesFrom)).toEqual([undefined, undefined, "b"]);
   });
 
   it("omits unreleased Pokémon and reports unknown override ids", () => {
