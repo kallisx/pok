@@ -64,6 +64,7 @@ const lines = [meowth, galarianMeowth, farfetchd, mudkip, flabebe];
 
 const defaults: ViewOptions = {
   query: "",
+  show: "all",
   league: "any",
   minTier: "any",
   includeShadow: false,

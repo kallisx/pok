@@ -10,6 +10,8 @@ function source(dex: number, speciesId: string, extra: Partial<SourcePokemon> = 
     dex,
     speciesId,
     speciesName: speciesId,
+    baseStats: { atk: 100, def: 100, hp: 100 },
+    types: ["water"],
     fastMoves: ["MUD_SHOT"],
     chargedMoves: ["EARTHQUAKE", "HYDRO_CANNON"],
     released: true,

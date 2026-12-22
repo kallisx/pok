@@ -1,4 +1,5 @@
 import type { EvolutionLine } from "../types/pokemon.ts";
+import type { ViewOptions } from "../logic/filters.ts";
 import { createPokemonRow } from "./pokemon-row.ts";
 
 const COLUMNS = [
@@ -11,7 +12,7 @@ const COLUMNS = [
 
 export interface PokemonTable {
   element: HTMLTableElement;
-  show(lines: EvolutionLine[], includeShadow: boolean): void;
+  show(lines: EvolutionLine[], view: Pick<ViewOptions, "show" | "includeShadow">): void;
 }
 
 export function createPokemonTable(): PokemonTable {
@@ -32,16 +33,18 @@ export function createPokemonTable(): PokemonTable {
   const body = table.createTBody();
 
   // Rows are reused, so filtering is fast and expanded rows stay expanded.
-  const caches = { normal: new Map<string, HTMLElement[]>(), shadow: new Map<string, HTMLElement[]>() };
+  const caches = new Map<string, Map<string, HTMLElement[]>>();
 
   return {
     element: table,
-    show(lines, includeShadow) {
-      const cache = includeShadow ? caches.shadow : caches.normal;
+    show(lines, { show, includeShadow }) {
+      const key = `${show} ${includeShadow}`;
+      const cache = caches.get(key) ?? new Map<string, HTMLElement[]>();
+      caches.set(key, cache);
       const rows = lines.flatMap((line) => {
         let pair = cache.get(line.lineId);
         if (!pair) {
-          pair = createPokemonRow(line, includeShadow);
+          pair = createPokemonRow(line, includeShadow, show === "junk");
           cache.set(line.lineId, pair);
         }
         return pair;

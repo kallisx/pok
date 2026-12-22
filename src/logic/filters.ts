@@ -1,9 +1,11 @@
 import type { EvolutionLine, League, PokemonPvPData, Tier } from "../types/pokemon.ts";
 import { LEAGUES } from "../types/pokemon.ts";
+import { junkMembers } from "./junk.ts";
 import { findBestMember } from "./line-ranking.ts";
 
 export interface ViewOptions {
   query: string;
+  show: "all" | "junk";
   league: League | "any";
   minTier: Tier | "any";
   includeShadow: boolean;
@@ -44,11 +46,15 @@ function meetsTier(line: EvolutionLine, options: ViewOptions): boolean {
 
 /** Expects lines in Pokédex order and returns the ones to show, in display order. */
 export function selectLines(lines: EvolutionLine[], options: ViewOptions): EvolutionLine[] {
-  const selected = lines.filter(
-    (line) =>
-      line.members.some((member) => matchesQuery(member, options.query)) &&
-      meetsTier(line, options),
-  );
+  const selected = lines.filter((line) => {
+    // The junk view has its own rule, so the minimum tier does not apply there.
+    const candidates =
+      options.show === "junk" ? junkMembers(line, options.includeShadow) : line.members;
+    return (
+      candidates.some((member) => matchesQuery(member, options.query)) &&
+      (options.show === "junk" || meetsTier(line, options))
+    );
+  });
 
   const { sort, includeShadow } = options;
   if (sort === "dex") return selected;

@@ -1,13 +1,16 @@
 import "./styles.css";
+import { createJunkPanel } from "./components/junk-panel.ts";
 import { createPokemonTable } from "./components/pokemon-table.ts";
 import { createSearchControls } from "./components/search-controls.ts";
 import { createSearchSummary } from "./components/search-summary.ts";
 import { loadData } from "./data/rankings.ts";
 import { findAdvice } from "./logic/advice.ts";
 import { selectLines, type ViewOptions } from "./logic/filters.ts";
+import { junkSearchText } from "./logic/junk.ts";
 
 const DEFAULT_OPTIONS: ViewOptions = {
   query: "",
+  show: "all",
   league: "any",
   minTier: "any",
   includeShadow: false,
@@ -33,10 +36,12 @@ try {
   getElement("data-date").textContent = `, updated ${date}`;
 
   const table = createPokemonTable();
+  const junkPanel = createJunkPanel(junkSearchText(lines));
   const update = (options: ViewOptions) => {
     const selected = selectLines(lines, options);
-    table.show(selected, options.includeShadow);
+    table.show(selected, options);
     summary.replaceChildren(
+      ...(options.show === "junk" ? [junkPanel] : []),
       ...createSearchSummary(findAdvice(lines, options.query, options.includeShadow)),
     );
     count.textContent =

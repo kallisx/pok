@@ -1,3 +1,6 @@
+Raid ratings are calculated from game data archived at
+https://github.com/alexelgt/game_masters
+
 This site uses rankings and Pokémon data from PvPoke
 https://github.com/pvpoke/pvpoke
 

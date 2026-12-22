@@ -6,10 +6,13 @@ import {
   type RankingsFile,
 } from "../src/types/pokemon.ts";
 import type { EvolutionOverrides } from "./build-evolutions.ts";
+import { findRaidMove, type RaidMove } from "./build-raids.ts";
 import { isSupported, NO_MOVE } from "./process-rankings.ts";
 import type { GameMaster, SourceRanking } from "./pvpoke-types.ts";
 
 const MAX_DROP = 0.1;
+/** About 20 are normal: Hidden Power variants and moves that exist only in PvP. */
+const MAX_MISSING_RAID_MOVES = 35;
 
 function duplicates(ids: string[]): string[] {
   return ids.filter((id, index) => ids.indexOf(id) !== index);
@@ -34,6 +37,8 @@ export function validateSource(
       !pokemon.speciesId ||
       !pokemon.speciesName ||
       !Number.isInteger(pokemon.dex) ||
+      !Array.isArray(pokemon.types) ||
+      !(pokemon.baseStats?.atk > 0 && pokemon.baseStats.def > 0 && pokemon.baseStats.hp > 0) ||
       typeof pokemon.released !== "boolean"
     ) {
       errors.push(`game master: incomplete entry ${pokemon.speciesId ?? "(no id)"}`);
@@ -83,6 +88,22 @@ export function validateSource(
   return errors;
 }
 
+/** Without move data, good attackers would silently look like junk. */
+export function validateRaidMoves(gameMaster: GameMaster, moves: Map<string, RaidMove>): string[] {
+  const fast = new Set(gameMaster.pokemon.flatMap((pokemon) => pokemon.fastMoves));
+  const charged = new Set(gameMaster.pokemon.flatMap((pokemon) => pokemon.chargedMoves));
+  const missing = [
+    ...[...fast].filter((id) => !findRaidMove(moves, id, true)),
+    ...[...charged].filter((id) => !findRaidMove(moves, id, false)),
+  ];
+  const invalid = [...moves]
+    .filter(([, move]) => !Number.isFinite(move.power) || !(move.seconds > 0))
+    .map(([id]) => `raid moves: invalid ${id}`);
+  return missing.length > MAX_MISSING_RAID_MOVES
+    ? [...invalid, `raid moves: ${missing.length} are missing, such as ${missing.slice(0, 5).join(", ")}`]
+    : invalid;
+}
+
 /** Guards against publishing a partial source update. */
 export function validateAgainstPrevious(next: RankingsFile, previous: RankingsFile): string[] {
   return LEAGUES.flatMap((league) => {
@@ -97,13 +118,15 @@ export function validateAgainstPrevious(next: RankingsFile, previous: RankingsFi
 export function validateOverrides(
   pokemon: PokemonMember[],
   { parents, merge }: EvolutionOverrides,
+  keepIds: string[] = [],
 ): string[] {
   const known = new Set(pokemon.map((member) => member.speciesId));
   const used = [
     ...parents.flatMap(({ id, parent }) => (parent === null ? [id] : [id, parent])),
     ...merge.flatMap(({ ids }) => ids),
+    ...keepIds,
   ];
-  return used.filter((id) => !known.has(id)).map((id) => `evolution override: unknown ${id}`);
+  return used.filter((id) => !known.has(id)).map((id) => `override: unknown ${id}`);
 }
 
 /** Every released Pokémon must appear in exactly one line. */

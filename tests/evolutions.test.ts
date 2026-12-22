@@ -149,7 +149,7 @@ describe("evolution overrides", () => {
     expect(buildLines(correctEvolutions(pokemon, none), none)[0]!.members).toEqual(["a"]);
     expect(
       validateOverrides(pokemon, { ...none, parents: [{ id: "a", parent: "zzz", reason: "" }] }),
-    ).toEqual(["evolution override: unknown zzz"]);
+    ).toEqual(["override: unknown zzz"]);
   });
 });
 

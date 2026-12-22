@@ -289,6 +289,55 @@ tbody th {
   display: none;
 }
 
+.junk-members {
+  margin: 0.1rem 0 0 1.1em;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.junk-panel p {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.junk-panel textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: 0.85rem/1.4 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+.junk-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.junk-panel button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--border);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.junk-panel :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+select:disabled {
+  opacity: 0.5;
+}
+
 footer {
   margin-top: 1.5rem;
   color: var(--muted);

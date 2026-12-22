@@ -27,10 +27,12 @@ function createNotRecommended(advice: Advice[]): HTMLElement {
   const section = document.createElement("section");
   section.className = "advice";
   const heading = document.createElement("h2");
-  heading.textContent = "Not recommended in any league";
+  heading.textContent = "Not recommended for PvP";
   const names = document.createElement("p");
   names.className = "recommendation";
-  names.textContent = advice.map(({ member }) => member.name).join(", ");
+  names.textContent = advice
+    .map(({ member }) => (member.raid ? `${member.name} (useful in raids)` : member.name))
+    .join(", ");
   section.append(heading, names);
   return section;
 }

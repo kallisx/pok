@@ -4,6 +4,8 @@ export interface SourcePokemon {
   dex: number;
   speciesId: string;
   speciesName: string;
+  baseStats: { atk: number; def: number; hp: number };
+  types: string[];
   fastMoves: string[];
   chargedMoves: string[];
   eliteMoves?: string[];

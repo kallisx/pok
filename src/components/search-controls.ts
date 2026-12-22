@@ -2,6 +2,10 @@ import type { ViewOptions } from "../logic/filters.ts";
 
 type Choice<T extends string> = [value: T, label: string];
 
+const SHOW_CHOICES: Choice<ViewOptions["show"]>[] = [
+  ["all", "All Pokémon"],
+  ["junk", "Junk only"],
+];
 const LEAGUE_CHOICES: Choice<ViewOptions["league"]>[] = [
   ["any", "Any league"],
   ["great", "Great"],
@@ -44,6 +48,7 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
   search.autocomplete = "off";
   search.spellcheck = false;
 
+  const show = createSelect(SHOW_CHOICES);
   const league = createSelect(LEAGUE_CHOICES);
   const minTier = createSelect(TIER_CHOICES);
   const sort = createSelect(SORT_CHOICES);
@@ -60,6 +65,7 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
   form.setAttribute("role", "search");
   form.append(
     searchLabel,
+    createLabel("Show", show),
     createLabel("League", league),
     createLabel("Minimum tier", minTier),
     createLabel("Sort by", sort),
@@ -67,14 +73,17 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
   );
 
   form.addEventListener("submit", (event) => event.preventDefault());
-  form.addEventListener("input", () =>
+  form.addEventListener("input", () => {
+    // These two only define the minimum tier, which the junk view does not use.
+    league.disabled = minTier.disabled = show.value === "junk";
     onChange({
       query: search.value,
+      show: show.value as ViewOptions["show"],
       league: league.value as ViewOptions["league"],
       minTier: minTier.value as ViewOptions["minTier"],
       sort: sort.value as ViewOptions["sort"],
       includeShadow: shadow.checked,
-    }),
-  );
+    });
+  });
   return form;
 }

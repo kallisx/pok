@@ -1,3 +1,4 @@
+import { junkMembers } from "../logic/junk.ts";
 import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
 import { lineLabel } from "../logic/line-label.ts";
 import { LEAGUES, type EvolutionLine, type League } from "../types/pokemon.ts";
@@ -38,6 +39,7 @@ function createLeagueCell(
 export function createPokemonRow(
   line: EvolutionLine,
   includeShadow: boolean,
+  markJunk: boolean,
 ): HTMLTableRowElement[] {
   const detailsId = `details-${line.lineId}`;
 
@@ -58,6 +60,13 @@ export function createPokemonRow(
   const name = document.createElement("th");
   name.scope = "row";
   name.append(toggle);
+  if (markJunk) {
+    const junk = document.createElement("p");
+    junk.className = "junk-members";
+    const names = junkMembers(line, includeShadow).map((member) => member.name);
+    junk.textContent = `Junk: ${names.join(", ")}`;
+    name.append(junk);
+  }
 
   row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(line, league, includeShadow)));
 

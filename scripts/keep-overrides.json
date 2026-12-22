@@ -1,0 +1,23 @@
+[
+  { "ids": ["chansey", "blissey", "slaking", "snorlax"], "reason": "gym-defender" },
+  { "ids": ["unown", "smeargle"], "reason": "hard-to-find" },
+  {
+    "ids": [
+      "pikachu_5th_anniversary",
+      "pikachu_flying",
+      "pikachu_horizons",
+      "pikachu_kariyushi",
+      "pikachu_libre",
+      "pikachu_pop_star",
+      "pikachu_rock_star",
+      "pikachu_shaymin",
+      "rotom",
+      "rotom_fan",
+      "rotom_frost",
+      "rotom_heat",
+      "rotom_mow",
+      "rotom_wash"
+    ],
+    "reason": "hard-to-find"
+  }
+]

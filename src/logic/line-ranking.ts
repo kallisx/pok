@@ -37,3 +37,13 @@ export function fallbackRanking(
   if (statuses.includes("missing")) return { status: "missing" };
   return { status: statuses.every((status) => status === "ineligible") ? "ineligible" : "unranked" };
 }
+
+/** The Pokémon itself and everything it can still evolve into. */
+export function reachableMembers(line: EvolutionLine, member: PokemonPvPData): PokemonPvPData[] {
+  return [
+    member,
+    ...line.members
+      .filter((other) => other.evolvesFrom === member.speciesId)
+      .flatMap((child) => reachableMembers(line, child)),
+  ];
+}

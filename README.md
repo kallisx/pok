@@ -20,7 +20,9 @@ npm run update-data   # import the latest PvPoke rankings
 
 PvPoke's evolution links contain some errors. Corrections, with reasons, are in [evolution-overrides.json](scripts/evolution-overrides.json).
 
-Rankings and Pokémon data come from [PvPoke](https://github.com/pvpoke/pvpoke) (MIT). See [licenses.txt](public/licenses.txt).
+Raid ratings are calculated from raw game data in [build-raids.ts](scripts/build-raids.ts). Pokémon that rankings undervalue, such as gym defenders, are protected from the junk list in [keep-overrides.json](scripts/keep-overrides.json).
+
+Rankings and Pokémon data come from [PvPoke](https://github.com/pvpoke/pvpoke) (MIT). Raid move data comes from the [game file archive by alexelgt](https://github.com/alexelgt/game_masters). See [licenses.txt](public/licenses.txt).
 
 ## Publishing
 

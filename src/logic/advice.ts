@@ -1,6 +1,6 @@
 import { LEAGUES, type EvolutionLine, type League, type PokemonPvPData } from "../types/pokemon.ts";
 import { matchesQuery, normalize, queryWords } from "./filters.ts";
-import { findBestMember, type RankedResult } from "./line-ranking.ts";
+import { findBestMember, reachableMembers, type RankedResult } from "./line-ranking.ts";
 
 /** With more partial matches than this, the query is too vague for direct answers. */
 const MAX_PARTIAL_MATCHES = 3;
@@ -15,16 +15,6 @@ export interface Advice {
   canEvolve: boolean;
   /** One entry per Pokémon worth having. Empty when nothing is above D. */
   recommendations: Recommendation[];
-}
-
-/** The Pokémon itself and everything it can still evolve into. */
-export function reachableMembers(line: EvolutionLine, member: PokemonPvPData): PokemonPvPData[] {
-  return [
-    member,
-    ...line.members
-      .filter((other) => other.evolvesFrom === member.speciesId)
-      .flatMap((child) => reachableMembers(line, child)),
-  ];
 }
 
 export function adviseOn(line: EvolutionLine, member: PokemonPvPData): Advice {

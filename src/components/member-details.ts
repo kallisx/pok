@@ -2,9 +2,11 @@ import { findBestMember } from "../logic/line-ranking.ts";
 import {
   LEAGUES,
   type EvolutionLine,
+  type KeepReason,
   type League,
   type LeagueRanking,
   type PokemonPvPData,
+  type RaidRating,
 } from "../types/pokemon.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -41,8 +43,28 @@ function createResult(league: League, ranking: LeagueRanking, isBest: boolean): 
   return result;
 }
 
+const KEEP_LABELS: Record<KeepReason, string> = {
+  legendary: "Legendary",
+  mythical: "Mythical",
+  "ultra-beast": "Ultra Beast",
+  "region-exclusive": "Found only in some regions",
+  mega: "Can Mega Evolve or undergo Primal Reversion",
+  "future-evolution": "Has an evolution or form that is not released yet",
+  "event-evolution": "May evolve into a regional form during special events",
+  "gym-defender": "Strong gym defender",
+  "hard-to-find": "Hard to find",
+};
+
+function describeRaid(raid: RaidRating): string {
+  const moves = raid.moves.map((move) => (raid.exclusiveMoves.includes(move) ? `${move} ★` : move));
+  const type = raid.type[0]!.toUpperCase() + raid.type.slice(1);
+  return `Raids: #${raid.rank} ${type} attacker with ${moves.join(" + ")}`;
+}
+
 function describe(member: PokemonPvPData): string {
   const notes: string[] = [];
+  if (member.raid) notes.push(describeRaid(member.raid));
+  notes.push(...(member.keep ?? []).map((reason) => KEEP_LABELS[reason]));
   if (member.secondMoveCost) {
     // PvPoke lists the normal cost; Shadow Pokémon cost 20% more.
     const cost = member.secondMoveCost * (member.shadow ? 1.2 : 1);

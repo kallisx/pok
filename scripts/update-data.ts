@@ -1,21 +1,28 @@
-// Downloads PvPoke data and rewrites public/data. Existing files are left
+// Downloads PvPoke rankings and raw game data, and rewrites public/data. Existing files are left
 // untouched unless every check passes.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MetadataFile, RankingsFile } from "../src/types/pokemon.ts";
 import { buildLines, correctEvolutions, type EvolutionOverrides } from "./build-evolutions.ts";
+import { addKeepInfo, type KeepOverride } from "./build-keep.ts";
+import { parseRaidMoves, rateRaids, type RaidSourceEntry } from "./build-raids.ts";
 import overridesJson from "./evolution-overrides.json" with { type: "json" };
-import { buildPokemon, buildRankings } from "./process-rankings.ts";
+import keepOverridesJson from "./keep-overrides.json" with { type: "json" };
+import { buildPokemon, buildRankings, isSupported } from "./process-rankings.ts";
 import type { GameMaster, SourceRanking } from "./pvpoke-types.ts";
 import {
   validateAgainstPrevious,
   validateLines,
   validateOverrides,
+  validateRaidMoves,
   validateSource,
 } from "./validate-data.ts";
 
 const REPO = "pvpoke/pvpoke";
+const GAME_FILE_URL =
+  "https://raw.githubusercontent.com/alexelgt/game_masters/HEAD/GAME_MASTER.json";
 const overrides: EvolutionOverrides = overridesJson;
+const keepOverrides = keepOverridesJson as KeepOverride[];
 const OUTPUT_DIR = join(import.meta.dirname, "..", "public", "data");
 
 async function getJson<T>(url: string): Promise<T> {
@@ -49,18 +56,38 @@ async function main(): Promise<void> {
   const base = `https://raw.githubusercontent.com/${REPO}/${commit.sha}/src/data`;
   const ranking = (cp: number) =>
     getJson<SourceRanking[]>(`${base}/rankings/all/overall/rankings-${cp}.json`);
-  const [gameMaster, great, ultra, master] = await Promise.all([
+  const [gameMaster, great, ultra, master, gameFile] = await Promise.all([
     getJson<GameMaster>(`${base}/gamemaster.json`),
     ranking(1500),
     ranking(2500),
     ranking(10000),
+    getJson<RaidSourceEntry[]>(GAME_FILE_URL),
   ]);
   const source = { great, ultra, master };
   stopOnErrors(validateSource(gameMaster, source));
+  const raidMoves = parseRaidMoves(gameFile);
+  stopOnErrors(validateRaidMoves(gameMaster, raidMoves));
+  const raids = rateRaids(
+    gameMaster.pokemon.filter((entry) => entry.released && isSupported(entry)),
+    gameMaster,
+    raidMoves,
+  );
 
   const sourcePokemon = buildPokemon(gameMaster);
-  stopOnErrors(validateOverrides(sourcePokemon, overrides));
-  const pokemon = correctEvolutions(sourcePokemon, overrides);
+  stopOnErrors(
+    validateOverrides(
+      sourcePokemon,
+      overrides,
+      keepOverrides.flatMap(({ ids }) => ids),
+    ),
+  );
+  const pokemon = addKeepInfo(
+    correctEvolutions(sourcePokemon, overrides),
+    sourcePokemon,
+    gameMaster,
+    raids,
+    keepOverrides,
+  );
   const lines = buildLines(pokemon, overrides);
   stopOnErrors(validateLines(pokemon, lines));
 
@@ -95,7 +122,7 @@ async function main(): Promise<void> {
 
   console.log(`PvPoke ${commit.sha.slice(0, 7)} (${metadata.sourceDate})`);
   console.log(
-    `${pokemon.length} Pokémon in ${lines.length} lines; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}`,
+    `${pokemon.length} Pokémon in ${lines.length} lines; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}; raid-worthy: ${raids.size}`,
   );
 }
 

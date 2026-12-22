@@ -320,6 +320,35 @@ Return is only known by purified Pokémon. PvPoke recommends it in some movesets
 
 Limitation: the source does not state whether a move can also be obtained by evolving during an event. Describe the star as "Exclusive move: Elite TM or special event", without promising a specific method.
 
+UC7: Find junk Pokémon
+
+Priority: High
+
+Description
+
+The user can list Pokémon that have no known use and copy a text that finds them in Pokémon GO's storage search.
+
+A Pokémon is junk only if all of this holds for it and for everything it can still evolve into:
+
+It is D-tier, unranked, or ineligible in every league. "No data" never counts as junk.
+It is not raid-worthy.
+It has no other reason to be kept: legendary, mythical, Ultra Beast, region-exclusive, able to Mega Evolve, has an unreleased evolution, may evolve into a regional form during events, strong gym defender, or hard to find.
+
+Gym defenders and hard-to-find Pokémon are listed by hand in scripts/keep-overrides.json.
+
+Raid rating
+
+No published raid ranking with a clear reuse license was found on 2026-12-22. DialgaDex is GPL-3.0 and its data has no license. Dittobase and Pokebattler state no reuse license. Therefore ratings are calculated from raw game data (github.com/alexelgt/game_masters) with the community's comprehensive DPS formula, ranked by ER = (DPS³ × TDO)^(1/4).
+Assumptions: level 40, 15/15/15 IVs, best moveset including exclusive moves, no weather, boss weak to the charged move's type.
+A Pokémon is raid-worthy when it is among the 20 best normal attackers of any type, or reaches 75% of the best one.
+The results were compared with Dittobase's list of 19 December 2026. The first seven Fighting attackers matched in the same order.
+
+Search text
+
+A Pokédex number is included only if every normal form with that number is junk, because the game search cannot separate forms by number.
+Shiny, Shadow, favorite, lucky, costume, legendary, mythical, Dynamax, Gigantamax, XXL, XXS, and 4-star Pokémon, and those with exclusive moves, are excluded.
+The page warns that transfers cannot be undone and states what is not considered (Little Cup, special cups, Max Battles, collections).
+
 4. PvP Ranking Data
 Primary source
 
@@ -1086,24 +1115,6 @@ Do not create the public repository or publish anything without the owner's appr
 18. Backlog
 
 Ideas that are not scheduled yet.
-
-Junk finder
-
-Goal: help the player find Pokémon that are safe to transfer because they have no PvP value.
-
-Possible solutions:
-
-A maximum-tier filter, the opposite of the minimum-tier filter, for example "only D or not ranked".
-A separate "Junk" view that lists only Pokémon without value in any league.
-A search text to paste into Pokémon GO, which selects those Pokémon in the player's storage.
-
-Rules to consider:
-
-Judge each Pokémon by the best result it can still reach by evolving. Magikarp is weak, but Gyarados may not be.
-A Pokémon is junk only if this holds in every league, not just the selected one.
-Judge normal and Shadow variants separately.
-Treat "Not ranked" as no known PvP value, and "No data" as unknown. Never list "No data" as junk.
-State clearly that the result covers PvP only. A Pokémon may still be worth keeping for raids, as a shiny, for trading, or for its rarity.
 
 Best IVs per Pokémon form
 

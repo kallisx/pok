@@ -18,6 +18,28 @@ export type LeagueRanking =
     }
   | { status: "unranked" | "ineligible" | "unreleased" | "missing" };
 
+/** A top attacker of one type in raids. Only stored for raid-worthy Pokémon. */
+export interface RaidRating {
+  type: string;
+  /** Position among normal Pokémon of this attack type. */
+  rank: number;
+  /** Percentage of the best normal attacker of this type. */
+  score: number;
+  moves: string[];
+  exclusiveMoves: string[];
+}
+
+export type KeepReason =
+  | "legendary"
+  | "mythical"
+  | "ultra-beast"
+  | "region-exclusive"
+  | "mega"
+  | "future-evolution"
+  | "event-evolution"
+  | "gym-defender"
+  | "hard-to-find";
+
 export interface PokemonMember {
   speciesId: string;
   name: string;
@@ -32,6 +54,9 @@ export interface PokemonMember {
   shadow: boolean;
   released: boolean;
   secondMoveCost?: number;
+  raid?: RaidRating;
+  /** Reasons to keep it that the rankings do not show. */
+  keep?: KeepReason[];
 }
 
 export interface PokemonPvPData extends PokemonMember {
