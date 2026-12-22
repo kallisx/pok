@@ -19,7 +19,13 @@ const overrides: EvolutionOverrides = overridesJson;
 const OUTPUT_DIR = join(import.meta.dirname, "..", "public", "data");
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  // GitHub Actions provides a token, which avoids the low limit for anonymous API calls.
+  const token = process.env.GITHUB_TOKEN;
+  const useToken = token && url.startsWith("https://api.github.com/");
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(60_000),
+    headers: useToken ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!response.ok) throw new Error(`${url} returned ${response.status}`);
   return (await response.json()) as T;
 }

@@ -50,7 +50,10 @@ export function combineData(pokemon: PokemonMember[], file: RankingsFile): Pokem
 }
 
 async function getJson<T>(name: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${name}`);
+  const response = await fetch(`${import.meta.env.BASE_URL}data/${name}`, {
+    // Always check for a newer version, so the four files stay in step.
+    cache: "no-cache",
+  });
   if (!response.ok) throw new Error(`${name} returned ${response.status}`);
   return (await response.json()) as T;
 }
