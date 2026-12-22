@@ -1,6 +1,18 @@
 import "./styles.css";
 import { createPokemonTable } from "./components/pokemon-table.ts";
+import { createSearchControls } from "./components/search-controls.ts";
+import { createSearchSummary } from "./components/search-summary.ts";
 import { loadData } from "./data/rankings.ts";
+import { findAdvice } from "./logic/advice.ts";
+import { selectLines, type ViewOptions } from "./logic/filters.ts";
+
+const DEFAULT_OPTIONS: ViewOptions = {
+  query: "",
+  league: "any",
+  minTier: "any",
+  includeShadow: false,
+  sort: "dex",
+};
 
 function getElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -9,6 +21,8 @@ function getElement(id: string): HTMLElement {
 }
 
 const pokedex = getElement("pokedex");
+const summary = getElement("summary");
+const count = getElement("count");
 
 try {
   const { lines, metadata } = await loadData();
@@ -17,7 +31,23 @@ try {
     timeZone: "UTC",
   });
   getElement("data-date").textContent = `, updated ${date}`;
-  pokedex.replaceChildren(createPokemonTable(lines));
+
+  const table = createPokemonTable();
+  const update = (options: ViewOptions) => {
+    const selected = selectLines(lines, options);
+    table.show(selected, options.includeShadow);
+    summary.replaceChildren(
+      ...createSearchSummary(findAdvice(lines, options.query, options.includeShadow)),
+    );
+    count.textContent =
+      selected.length === 0
+        ? "No evolution lines match. Try another name or a lower tier."
+        : `${selected.length} evolution line${selected.length === 1 ? "" : "s"}`;
+  };
+
+  getElement("controls").replaceChildren(createSearchControls(update));
+  pokedex.replaceChildren(table.element);
+  update(DEFAULT_OPTIONS);
 } catch (error) {
   console.error(error);
   pokedex.textContent = "The rankings could not be loaded. Reload the page to try again.";

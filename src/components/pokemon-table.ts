@@ -9,7 +9,12 @@ const COLUMNS = [
   { label: "Master", className: "league" },
 ];
 
-export function createPokemonTable(lines: EvolutionLine[]): HTMLTableElement {
+export interface PokemonTable {
+  element: HTMLTableElement;
+  show(lines: EvolutionLine[], includeShadow: boolean): void;
+}
+
+export function createPokemonTable(): PokemonTable {
   const table = document.createElement("table");
 
   const caption = table.createCaption();
@@ -24,7 +29,24 @@ export function createPokemonTable(lines: EvolutionLine[]): HTMLTableElement {
     th.textContent = label;
     headerRow.append(th);
   }
+  const body = table.createTBody();
 
-  table.createTBody().append(...lines.flatMap(createPokemonRow));
-  return table;
+  // Rows are reused, so filtering is fast and expanded rows stay expanded.
+  const caches = { normal: new Map<string, HTMLElement[]>(), shadow: new Map<string, HTMLElement[]>() };
+
+  return {
+    element: table,
+    show(lines, includeShadow) {
+      const cache = includeShadow ? caches.shadow : caches.normal;
+      const rows = lines.flatMap((line) => {
+        let pair = cache.get(line.lineId);
+        if (!pair) {
+          pair = createPokemonRow(line, includeShadow);
+          cache.set(line.lineId, pair);
+        }
+        return pair;
+      });
+      body.replaceChildren(...rows);
+    },
+  };
 }

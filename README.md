@@ -2,7 +2,7 @@
 
 Shows which Pokémon evolution lines are worth investing in for Great, Ultra, and Master League.
 
-Status: Phase 3. The table shows one row per evolution line with real PvPoke rankings and expandable details. Search and filters come next. See [spec.md.txt](spec.md.txt) for the plan.
+Status: Phase 4, the complete MVP. Search for a Pokémon to see what to evolve it into, or filter and sort all evolution lines by league and tier. See [spec.md.txt](spec.md.txt) for the plan.
 
 ## Commands
 

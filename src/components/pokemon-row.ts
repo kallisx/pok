@@ -4,26 +4,41 @@ import { LEAGUES, type EvolutionLine, type League } from "../types/pokemon.ts";
 import { createMemberDetails } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
-function createLeagueCell(line: EvolutionLine, league: League): HTMLTableCellElement {
+function createLeagueCell(
+  line: EvolutionLine,
+  league: League,
+  includeShadow: boolean,
+): HTMLTableCellElement {
   const cell = document.createElement("td");
   cell.className = "league";
 
-  const best = findBestMember(line, league, false);
-  cell.append(createTierBadge(best?.ranking ?? fallbackRanking(line, league, false)));
+  const best = findBestMember(line, league, includeShadow);
+  cell.append(createTierBadge(best?.ranking ?? fallbackRanking(line, league, includeShadow)));
   if (best) {
     const name = document.createElement("span");
     name.className = "best-name";
     name.textContent = `${best.member.name} `;
     const caption = document.createElement("span");
     caption.className = "rank";
-    caption.append(name, `#${best.ranking.rank}`);
+    caption.append(name);
+    if (best.member.shadow) {
+      // Narrow screens hide the name, which already says "(Shadow)".
+      const mark = document.createElement("span");
+      mark.className = "shadow-mark";
+      mark.textContent = "Shadow ";
+      caption.append(mark);
+    }
+    caption.append(`#${best.ranking.rank}`);
     cell.append(caption);
   }
   return cell;
 }
 
 /** Returns the summary row and its hidden details row. */
-export function createPokemonRow(line: EvolutionLine): HTMLTableRowElement[] {
+export function createPokemonRow(
+  line: EvolutionLine,
+  includeShadow: boolean,
+): HTMLTableRowElement[] {
   const detailsId = `details-${line.lineId}`;
 
   const row = document.createElement("tr");
@@ -44,7 +59,7 @@ export function createPokemonRow(line: EvolutionLine): HTMLTableRowElement[] {
   name.scope = "row";
   name.append(toggle);
 
-  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(line, league)));
+  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(line, league, includeShadow)));
 
   const detailsRow = document.createElement("tr");
   detailsRow.id = detailsId;
@@ -56,7 +71,7 @@ export function createPokemonRow(line: EvolutionLine): HTMLTableRowElement[] {
   // The button covers keyboard and screen readers; its clicks bubble up to here.
   row.addEventListener("click", () => {
     const expand = detailsRow.hidden;
-    if (expand && !detailsCell.hasChildNodes()) detailsCell.append(createMemberDetails(line));
+    if (expand && !detailsCell.hasChildNodes()) detailsCell.append(createMemberDetails(line, includeShadow));
     detailsRow.hidden = !expand;
     toggle.setAttribute("aria-expanded", String(expand));
   });

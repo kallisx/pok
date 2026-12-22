@@ -1,0 +1,80 @@
+import type { ViewOptions } from "../logic/filters.ts";
+
+type Choice<T extends string> = [value: T, label: string];
+
+const LEAGUE_CHOICES: Choice<ViewOptions["league"]>[] = [
+  ["any", "Any league"],
+  ["great", "Great"],
+  ["ultra", "Ultra"],
+  ["master", "Master"],
+];
+const TIER_CHOICES: Choice<ViewOptions["minTier"]>[] = [
+  ["any", "Any tier"],
+  ["S", "S only"],
+  ["A", "A or better"],
+  ["B", "B or better"],
+  ["C", "C or better"],
+];
+const SORT_CHOICES: Choice<ViewOptions["sort"]>[] = [
+  ["dex", "Pokédex number"],
+  ["great", "Great League rank"],
+  ["ultra", "Ultra League rank"],
+  ["master", "Master League rank"],
+];
+
+function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
+  const label = document.createElement("label");
+  const caption = document.createElement("span");
+  caption.textContent = text;
+  label.append(caption, control);
+  return label;
+}
+
+function createSelect<T extends string>(choices: Choice<T>[]): HTMLSelectElement {
+  const select = document.createElement("select");
+  select.append(...choices.map(([value, label]) => new Option(label, value)));
+  return select;
+}
+
+/** Calls onChange after every edit. The first choice of each list is the default. */
+export function createSearchControls(onChange: (options: ViewOptions) => void): HTMLFormElement {
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Name or Pokédex number";
+  search.autocomplete = "off";
+  search.spellcheck = false;
+
+  const league = createSelect(LEAGUE_CHOICES);
+  const minTier = createSelect(TIER_CHOICES);
+  const sort = createSelect(SORT_CHOICES);
+  const shadow = document.createElement("input");
+  shadow.type = "checkbox";
+
+  const searchLabel = createLabel("Search", search);
+  searchLabel.className = "search";
+  const shadowLabel = createLabel("Include Shadow", shadow);
+  shadowLabel.className = "checkbox";
+
+  const form = document.createElement("form");
+  form.className = "controls";
+  form.setAttribute("role", "search");
+  form.append(
+    searchLabel,
+    createLabel("League", league),
+    createLabel("Minimum tier", minTier),
+    createLabel("Sort by", sort),
+    shadowLabel,
+  );
+
+  form.addEventListener("submit", (event) => event.preventDefault());
+  form.addEventListener("input", () =>
+    onChange({
+      query: search.value,
+      league: league.value as ViewOptions["league"],
+      minTier: minTier.value as ViewOptions["minTier"],
+      sort: sort.value as ViewOptions["sort"],
+      includeShadow: shadow.checked,
+    }),
+  );
+  return form;
+}

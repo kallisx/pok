@@ -54,10 +54,10 @@ function describe(member: PokemonPvPData): string {
   return notes.join(". ");
 }
 
-export function createMemberDetails(line: EvolutionLine): HTMLElement {
+export function createMemberDetails(line: EvolutionLine, includeShadow: boolean): HTMLElement {
   const details = element("div", "members");
   const best = Object.fromEntries(
-    LEAGUES.map((league) => [league, findBestMember(line, league, false)?.member]),
+    LEAGUES.map((league) => [league, findBestMember(line, league, includeShadow)?.member]),
   );
 
   for (const member of line.members) {

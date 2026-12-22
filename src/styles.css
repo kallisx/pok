@@ -47,6 +47,82 @@ a {
   color: inherit;
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.controls label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.controls .search {
+  flex: 1 1 14rem;
+}
+
+.controls .checkbox {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+}
+
+.controls input[type="search"],
+.controls select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.controls input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--tier-a);
+}
+
+.controls :focus-visible {
+  outline: 2px solid var(--tier-s);
+  outline-offset: 1px;
+}
+
+.advice {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.advice h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.recommendation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+  margin: 0.35rem 0 0;
+}
+
+.recommendation-result {
+  white-space: nowrap;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -207,6 +283,10 @@ tbody th {
   font-size: 0.85rem;
 }
 
+.shadow-mark {
+  display: none;
+}
+
 footer {
   margin-top: 1.5rem;
   color: var(--muted);
@@ -243,5 +323,13 @@ footer {
 
   .best-name {
     display: none;
+  }
+
+  .shadow-mark {
+    display: inline;
+  }
+
+  .controls label:not(.search, .checkbox) {
+    flex: 1 1 8rem;
   }
 }

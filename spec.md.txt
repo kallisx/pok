@@ -241,6 +241,10 @@ Mudkip: evolve to Swampert. Great A, Ultra A. Needs Hydro Cannon ★
 
 The summary only considers the searched Pokémon and what it can still evolve into. Searching for Ivysaur must not recommend Bulbasaur.
 
+Only tiers S to C are recommended. Pokémon without such a result are listed together as not recommended.
+Normal and Shadow Pokémon get separate answers. Shadow answers appear when Shadow variants are included or the search contains the word "shadow".
+Very general searches that match many Pokémon show only the table.
+
 Requirements
 Case-insensitive search.
 Partial-name matching.
@@ -777,6 +781,7 @@ C:\code\pok\
 │   │   ├── tiers.ts
 │   │   ├── line-ranking.ts
 │   │   ├── line-label.ts
+│   │   ├── advice.ts
 │   │   └── filters.ts
 │   │
 │   └── types\

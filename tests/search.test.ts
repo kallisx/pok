@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { adviseOn, findAdvice } from "../src/logic/advice.ts";
+import { selectLines, type ViewOptions } from "../src/logic/filters.ts";
+import { tierForRank } from "../src/logic/tiers.ts";
+import {
+  LEAGUES,
+  type EvolutionLine,
+  type LeagueRanking,
+  type PokemonPvPData,
+} from "../src/types/pokemon.ts";
+
+type Ranks = [great?: number, ultra?: number, master?: number];
+
+function pokemon(dex: number, name: string, ranks: Ranks, evolvesFrom?: string): PokemonPvPData {
+  const leagues = LEAGUES.map((league, index): [string, LeagueRanking] => {
+    const rank = ranks[index];
+    if (rank === undefined) return [league, { status: "unranked" }];
+    return [
+      league,
+      {
+        status: "ranked",
+        rank,
+        score: 80,
+        tier: tierForRank(league, rank),
+        moves: ["Move"],
+        exclusiveMoves: [],
+        needsXL: false,
+      },
+    ];
+  });
+  return {
+    speciesId: name,
+    name,
+    dex,
+    shadow: name.includes("(Shadow)"),
+    released: true,
+    ...(evolvesFrom && { evolvesFrom }),
+    leagues: Object.fromEntries(leagues) as PokemonPvPData["leagues"],
+  };
+}
+
+const line = (...members: PokemonPvPData[]): EvolutionLine => ({
+  dex: Math.min(...members.map((member) => member.dex)),
+  lineId: members[0]!.speciesId,
+  members,
+});
+
+const meowth = line(pokemon(52, "Meowth", [900]), pokemon(53, "Persian", [400], "Meowth"));
+const galarianMeowth = line(
+  pokemon(52, "Meowth (Galarian)", []),
+  pokemon(863, "Perrserker", [90, 200], "Meowth (Galarian)"),
+);
+const farfetchd = line(pokemon(83, "Farfetch'd", []));
+const mudkip = line(
+  pokemon(258, "Mudkip", []),
+  pokemon(258, "Mudkip (Shadow)", []),
+  pokemon(259, "Marshtomp", [20], "Mudkip"),
+  pokemon(259, "Marshtomp (Shadow)", [500], "Mudkip (Shadow)"),
+  pokemon(260, "Swampert", [72, 49, 91], "Marshtomp"),
+  pokemon(260, "Swampert (Shadow)", [10, 108], "Marshtomp (Shadow)"),
+);
+const flabebe = line(pokemon(669, "Flabébé", []));
+const lines = [meowth, galarianMeowth, farfetchd, mudkip, flabebe];
+
+const defaults: ViewOptions = {
+  query: "",
+  league: "any",
+  minTier: "any",
+  includeShadow: false,
+  sort: "dex",
+};
+const select = (options: Partial<ViewOptions>) =>
+  selectLines(lines, { ...defaults, ...options }).map((entry) => entry.lineId);
+
+describe("search", () => {
+  it.each([
+    ["", ["Meowth", "Meowth (Galarian)", "Farfetch'd", "Mudkip", "Flabébé"]],
+    ["MUD", ["Mudkip"]],
+    ["swampert", ["Mudkip"]],
+    ["shadow swampert", ["Mudkip"]],
+    ["galarian meowth", ["Meowth (Galarian)"]],
+    ["farfetchd", ["Farfetch'd"]],
+    ["flabebe", ["Flabébé"]],
+    ["#052", ["Meowth", "Meowth (Galarian)"]],
+    ["260", ["Mudkip"]],
+    ["26", []],
+    ["nothing", []],
+  ])("%j finds the right lines", (query, expected) => {
+    expect(select({ query })).toEqual(expected);
+  });
+});
+
+describe("filters and sorting", () => {
+  it("applies the minimum tier to any league or only the selected one", () => {
+    expect(select({ minTier: "B" })).toEqual(["Meowth (Galarian)", "Mudkip"]);
+    expect(select({ minTier: "B", league: "ultra" })).toEqual(["Mudkip"]);
+    expect(select({ minTier: "S", league: "ultra" })).toEqual([]);
+  });
+
+  it("counts Shadow variants only when they are included", () => {
+    const shadowLine = line(pokemon(1, "A", [200]), pokemon(1, "A (Shadow)", [5]));
+    const options = { ...defaults, minTier: "S" as const };
+    expect(selectLines([shadowLine], options)).toHaveLength(0);
+    expect(selectLines([shadowLine], { ...options, includeShadow: true })).toHaveLength(1);
+  });
+
+  it("sorts by rank, with unranked lines last in Pokédex order", () => {
+    expect(select({ sort: "great" })).toEqual([
+      "Mudkip",
+      "Meowth (Galarian)",
+      "Meowth",
+      "Farfetch'd",
+      "Flabébé",
+    ]);
+  });
+
+  it("does not reorder the source list", () => {
+    select({ sort: "great" });
+    expect(lines[0]).toBe(meowth);
+  });
+});
+
+describe("direct answers", () => {
+  const targets = (query: string, includeShadow = false) =>
+    findAdvice(lines, query, includeShadow).map(({ member, recommendations }) => [
+      member.name,
+      recommendations.map((entry) => [
+        entry.target.name,
+        entry.results.map((result) => result.league).join(),
+      ]),
+    ]);
+
+  it("recommends the best reachable Pokémon per league", () => {
+    expect(targets("mudkip")).toEqual([
+      ["Mudkip", [["Marshtomp", "great"], ["Swampert", "ultra,master"]]],
+    ]);
+  });
+
+  it("never recommends an earlier stage", () => {
+    expect(targets("swampert")).toEqual([["Swampert", [["Swampert", "great,ultra,master"]]]]);
+    expect(adviseOn(mudkip, mudkip.members[4]!).canEvolve).toBe(false);
+  });
+
+  it("keeps normal and Shadow Pokémon apart", () => {
+    expect(targets("shadow mudkip")).toEqual([
+      ["Mudkip (Shadow)", [["Swampert (Shadow)", "great,ultra"]]],
+    ]);
+    expect(targets("mudkip", true).map(([name]) => name)).toEqual(["Mudkip", "Mudkip (Shadow)"]);
+  });
+
+  it("answers for every form of an exact name, and omits D-tier results", () => {
+    expect(targets("meowth")).toEqual([
+      ["Meowth", []],
+      ["Meowth (Galarian)", [["Perrserker", "great,ultra"]]],
+    ]);
+  });
+
+  it("gives no answer for an empty or vague query", () => {
+    expect(targets("")).toEqual([]);
+    expect(targets("e")).toEqual([]);
+  });
+});
