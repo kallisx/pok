@@ -1135,6 +1135,19 @@ State the level cap used (40, 50, or 51 with Best Buddy), because it can change 
 In Master League the best IVs are 15/15/15, because there is no CP limit.
 Some IVs may be unobtainable, for example because raids, trades, and purification set minimum values.
 
+Pokémon GO search text for the current search
+
+Goal: turn whatever the page currently shows into a text for Pokémon GO storage search. Mostly for the junk finder, whose text currently always covers all junk, whatever is typed in the search field.
+
+Rules to consider:
+
+Follow every active control: search, league, minimum tier, Show, and Include Shadow.
+Reuse the junk finder text builder (number ranges, exclusions, copy button).
+The protective exclusions (shiny, favorite, lucky, and so on) belong to the junk text. A search for good Pokémon should not hide them.
+A Pokédex number matches every form with that number. For junk, leave out numbers shared with a useful form. For other searches, include them and say that other forms may appear.
+Decide whether a result means the whole evolution line or only the matching members.
+Offer no text when nothing matches, because an empty number list would match everything.
+
 Final Project Vision
 
 The finished application should function as a PvP-focused Pokédex.
