@@ -2,7 +2,7 @@
 
 Shows which Pokémon evolution lines are worth investing in for Great, Ultra, and Master League.
 
-Status: Phase 2. The table shows real PvPoke rankings for each Pokémon. Grouping by evolution line comes next. See [spec.md.txt](spec.md.txt) for the plan.
+Status: Phase 3. The table shows one row per evolution line with real PvPoke rankings and expandable details. Search and filters come next. See [spec.md.txt](spec.md.txt) for the plan.
 
 ## Commands
 
@@ -15,6 +15,8 @@ npm test         # run tests
 npm run build    # type-check and build into dist/
 npm run update-data   # import the latest PvPoke rankings
 ```
+
+PvPoke's evolution links contain some errors. Corrections, with reasons, are in [evolution-overrides.json](scripts/evolution-overrides.json).
 
 Rankings and Pokémon data come from [PvPoke](https://github.com/pvpoke/pvpoke) (MIT). See [licenses.txt](public/licenses.txt).
 

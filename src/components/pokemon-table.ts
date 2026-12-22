@@ -1,20 +1,20 @@
-import type { PokemonPvPData } from "../types/pokemon.ts";
+import type { EvolutionLine } from "../types/pokemon.ts";
 import { createPokemonRow } from "./pokemon-row.ts";
 
 const COLUMNS = [
   { label: "#", className: "dex" },
-  { label: "Pokémon", className: "" },
+  { label: "Evolution line", className: "" },
   { label: "Great", className: "league" },
   { label: "Ultra", className: "league" },
   { label: "Master", className: "league" },
 ];
 
-export function createPokemonTable(pokemon: PokemonPvPData[]): HTMLTableElement {
+export function createPokemonTable(lines: EvolutionLine[]): HTMLTableElement {
   const table = document.createElement("table");
 
   const caption = table.createCaption();
   caption.className = "visually-hidden";
-  caption.textContent = "PvP tier and rank of each Pokémon by league";
+  caption.textContent = "Best PvP tier in each evolution line by league";
 
   const headerRow = table.createTHead().insertRow();
   for (const { label, className } of COLUMNS) {
@@ -25,6 +25,6 @@ export function createPokemonTable(pokemon: PokemonPvPData[]): HTMLTableElement 
     headerRow.append(th);
   }
 
-  table.createTBody().append(...pokemon.map(createPokemonRow));
+  table.createTBody().append(...lines.flatMap(createPokemonRow));
   return table;
 }

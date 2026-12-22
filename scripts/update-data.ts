@@ -3,11 +3,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MetadataFile, RankingsFile } from "../src/types/pokemon.ts";
+import { buildLines, correctEvolutions, type EvolutionOverrides } from "./build-evolutions.ts";
+import overridesJson from "./evolution-overrides.json" with { type: "json" };
 import { buildPokemon, buildRankings } from "./process-rankings.ts";
 import type { GameMaster, SourceRanking } from "./pvpoke-types.ts";
-import { validateAgainstPrevious, validateSource } from "./validate-data.ts";
+import {
+  validateAgainstPrevious,
+  validateLines,
+  validateOverrides,
+  validateSource,
+} from "./validate-data.ts";
 
 const REPO = "pvpoke/pvpoke";
+const overrides: EvolutionOverrides = overridesJson;
 const OUTPUT_DIR = join(import.meta.dirname, "..", "public", "data");
 
 async function getJson<T>(url: string): Promise<T> {
@@ -44,7 +52,12 @@ async function main(): Promise<void> {
   const source = { great, ultra, master };
   stopOnErrors(validateSource(gameMaster, source));
 
-  const pokemon = buildPokemon(gameMaster);
+  const sourcePokemon = buildPokemon(gameMaster);
+  stopOnErrors(validateOverrides(sourcePokemon, overrides));
+  const pokemon = correctEvolutions(sourcePokemon, overrides);
+  const lines = buildLines(pokemon, overrides);
+  stopOnErrors(validateLines(pokemon, lines));
+
   const rankings = buildRankings(gameMaster, source);
   const metadata: MetadataFile = {
     sourceCommit: commit.sha,
@@ -70,12 +83,13 @@ async function main(): Promise<void> {
 
   mkdirSync(OUTPUT_DIR, { recursive: true });
   writeFileSync(join(OUTPUT_DIR, "pokemon.json"), `${toLines(pokemon)}\n`);
+  writeFileSync(join(OUTPUT_DIR, "lines.json"), `${toLines(lines)}\n`);
   writeFileSync(rankingsPath, rankingsJson);
   writeFileSync(join(OUTPUT_DIR, "metadata.json"), `${JSON.stringify(metadata, null, 2)}\n`);
 
   console.log(`PvPoke ${commit.sha.slice(0, 7)} (${metadata.sourceDate})`);
   console.log(
-    `${pokemon.length} Pokémon; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}`,
+    `${pokemon.length} Pokémon in ${lines.length} lines; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}`,
   );
 }
 

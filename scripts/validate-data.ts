@@ -1,4 +1,11 @@
-import { LEAGUES, type League, type RankingsFile } from "../src/types/pokemon.ts";
+import {
+  LEAGUES,
+  type EvolutionLineEntry,
+  type League,
+  type PokemonMember,
+  type RankingsFile,
+} from "../src/types/pokemon.ts";
+import type { EvolutionOverrides } from "./build-evolutions.ts";
 import { isSupported, NO_MOVE } from "./process-rankings.ts";
 import type { GameMaster, SourceRanking } from "./pvpoke-types.ts";
 
@@ -85,4 +92,28 @@ export function validateAgainstPrevious(next: RankingsFile, previous: RankingsFi
       ? [`${league}: ranked Pokémon fell from ${before} to ${after}`]
       : [];
   });
+}
+
+export function validateOverrides(
+  pokemon: PokemonMember[],
+  { parents, merge }: EvolutionOverrides,
+): string[] {
+  const known = new Set(pokemon.map((member) => member.speciesId));
+  const used = [
+    ...parents.flatMap(({ id, parent }) => (parent === null ? [id] : [id, parent])),
+    ...merge.flatMap(({ ids }) => ids),
+  ];
+  return used.filter((id) => !known.has(id)).map((id) => `evolution override: unknown ${id}`);
+}
+
+/** Every released Pokémon must appear in exactly one line. */
+export function validateLines(pokemon: PokemonMember[], lines: EvolutionLineEntry[]): string[] {
+  const listed = lines.flatMap((line) => line.members);
+  const listedSet = new Set(listed);
+  return [
+    ...duplicates(listed).map((id) => `evolution lines: ${id} appears more than once`),
+    ...pokemon
+      .filter((member) => member.released && !listedSet.has(member.speciesId))
+      .map((member) => `evolution lines: ${member.speciesId} is missing`),
+  ];
 }

@@ -1,30 +1,65 @@
-import { LEAGUES, type LeagueRanking, type PokemonPvPData } from "../types/pokemon.ts";
+import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
+import { lineLabel } from "../logic/line-label.ts";
+import { LEAGUES, type EvolutionLine, type League } from "../types/pokemon.ts";
+import { createMemberDetails } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
-function createLeagueCell(ranking: LeagueRanking): HTMLTableCellElement {
+function createLeagueCell(line: EvolutionLine, league: League): HTMLTableCellElement {
   const cell = document.createElement("td");
   cell.className = "league";
-  cell.append(createTierBadge(ranking));
-  if (ranking.status === "ranked") {
-    const rank = document.createElement("span");
-    rank.className = "rank";
-    rank.textContent = `#${ranking.rank}`;
-    cell.append(rank);
+
+  const best = findBestMember(line, league, false);
+  cell.append(createTierBadge(best?.ranking ?? fallbackRanking(line, league, false)));
+  if (best) {
+    const name = document.createElement("span");
+    name.className = "best-name";
+    name.textContent = `${best.member.name} `;
+    const caption = document.createElement("span");
+    caption.className = "rank";
+    caption.append(name, `#${best.ranking.rank}`);
+    cell.append(caption);
   }
   return cell;
 }
 
-export function createPokemonRow(pokemon: PokemonPvPData): HTMLTableRowElement {
+/** Returns the summary row and its hidden details row. */
+export function createPokemonRow(line: EvolutionLine): HTMLTableRowElement[] {
+  const detailsId = `details-${line.lineId}`;
+
   const row = document.createElement("tr");
+  row.className = "line";
 
   const dex = document.createElement("td");
   dex.className = "dex";
-  dex.textContent = String(pokemon.dex).padStart(3, "0");
+  dex.textContent = String(line.dex).padStart(3, "0");
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "toggle";
+  toggle.textContent = lineLabel(line);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", detailsId);
 
   const name = document.createElement("th");
   name.scope = "row";
-  name.textContent = pokemon.name;
+  name.append(toggle);
 
-  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(pokemon.leagues[league])));
-  return row;
+  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(line, league)));
+
+  const detailsRow = document.createElement("tr");
+  detailsRow.id = detailsId;
+  detailsRow.className = "details";
+  detailsRow.hidden = true;
+  const detailsCell = detailsRow.insertCell();
+  detailsCell.colSpan = 2 + LEAGUES.length;
+
+  // The button covers keyboard and screen readers; its clicks bubble up to here.
+  row.addEventListener("click", () => {
+    const expand = detailsRow.hidden;
+    if (expand && !detailsCell.hasChildNodes()) detailsCell.append(createMemberDetails(line));
+    detailsRow.hidden = !expand;
+    toggle.setAttribute("aria-expanded", String(expand));
+  });
+
+  return [row, detailsRow];
 }

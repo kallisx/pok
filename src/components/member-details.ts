@@ -1,0 +1,83 @@
+import { findBestMember } from "../logic/line-ranking.ts";
+import {
+  LEAGUES,
+  type EvolutionLine,
+  type League,
+  type LeagueRanking,
+  type PokemonPvPData,
+} from "../types/pokemon.ts";
+import { createTierBadge } from "./tier-badge.ts";
+
+export const LEAGUE_NAMES: Record<League, string> = {
+  great: "Great",
+  ultra: "Ultra",
+  master: "Master",
+};
+
+function element(tag: string, className: string, text = ""): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function createResult(league: League, ranking: LeagueRanking, isBest: boolean): HTMLElement {
+  const result = element("div", "result");
+  const heading = element("div", "result-heading");
+  heading.append(element("span", "result-league", LEAGUE_NAMES[league]), createTierBadge(ranking));
+  result.append(heading);
+
+  if (ranking.status !== "ranked") return result;
+
+  heading.append(element("span", "result-rank", `#${ranking.rank}, score ${ranking.score}`));
+  if (isBest) heading.append(element("span", "tag", "Best"));
+  if (ranking.needsXL) heading.append(element("span", "tag", "XL Candy"));
+
+  const moves = ranking.moves.map((move) =>
+    ranking.exclusiveMoves.includes(move) ? `${move} ★` : move,
+  );
+  const [fast, ...charged] = moves;
+  result.append(element("p", "moves", [fast, charged.join(", ")].filter(Boolean).join(" + ")));
+  return result;
+}
+
+function describe(member: PokemonPvPData): string {
+  const notes: string[] = [];
+  if (member.secondMoveCost) {
+    // PvPoke lists the normal cost; Shadow Pokémon cost 20% more.
+    const cost = member.secondMoveCost * (member.shadow ? 1.2 : 1);
+    notes.push(`Second charged move: ${cost.toLocaleString("en-US")} Stardust`);
+  }
+  if (member.regionalBranch) {
+    notes.push("Regional form: evolving into it may only be possible during special events");
+  }
+  return notes.join(". ");
+}
+
+export function createMemberDetails(line: EvolutionLine): HTMLElement {
+  const details = element("div", "members");
+  const best = Object.fromEntries(
+    LEAGUES.map((league) => [league, findBestMember(line, league, false)?.member]),
+  );
+
+  for (const member of line.members) {
+    const section = element("section", "member");
+    section.append(element("h2", "member-name", member.name));
+    const description = describe(member);
+    if (description) section.append(element("p", "member-notes", description));
+
+    const results = element("div", "results");
+    results.append(
+      ...LEAGUES.map((league) =>
+        createResult(
+          league,
+          member.leagues[league],
+          line.members.length > 1 && best[league] === member,
+        ),
+      ),
+    );
+    section.append(results);
+    details.append(section);
+  }
+  return details;
+}

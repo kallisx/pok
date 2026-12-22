@@ -467,13 +467,17 @@ Merge each Shadow variant into the line of its non-Shadow counterpart.
 For Pokémon without family data (for example Lapras), group by Pokédex number and regional form, so that Lapras and Shadow Lapras share a row.
 Apply a small, documented overrides file for source errors and exceptions such as costume forms.
 
-Known source error: Mega Slowbro is listed with Galarian Slowpoke as its parent. It does not affect the MVP, but shows why overrides are needed.
+All source links were reviewed on 2026-12-22. About a dozen were wrong or missing (for example Raticate linked to Alolan Rattata, Carkol to Boltund, and no link between Shellos and Gastrodon). The overrides file lists each correction with its reason. Review new Pokémon when they are added.
+
+Costume Pikachu are separate lines, because they cannot be obtained by evolving Pichu.
+PvPoke marks some obtainable Pokémon as unreleased (Cosmog, Cosmoem, Spewpa). Treat a Pokémon as released when something that evolves from it is released.
+A Shadow variant only evolves from a Shadow variant.
+Regional forms of a regular parent (for example Alolan Marowak from Cubone) are flagged, because that evolution may only be possible during special events.
 
 Proposed model
 interface EvolutionLine {
   dex: number;          // lowest National Pokédex number in the line
   lineId: string;       // speciesId of the root member
-  form?: string;        // for example "Galarian"
   members: PokemonMember[];
 }
 
@@ -482,6 +486,7 @@ interface PokemonMember {
   name: string;
   dex: number;
   evolvesFrom?: string;
+  regionalBranch?: true;
   form?: string;
   shadow: boolean;
   released: boolean;
@@ -545,9 +550,9 @@ Use that member's tier as the row tier.
 Preserve the winning Pokémon's identifier.
 Preserve individual rankings for expanded details.
 
-Precompute two results per league, bestNormal and bestWithShadow, so the toggle needs no recalculation in the browser.
+The browser selects the best member from the loaded data, with or without Shadow variants. Only the evolution lines are precomputed.
 
-Example
+Example result
 {
   "dex": 1,
   "lineId": "bulbasaur",
@@ -755,6 +760,7 @@ C:\code\pok\
 │   ├── components\
 │   │   ├── pokemon-table.ts
 │   │   ├── pokemon-row.ts
+│   │   ├── member-details.ts
 │   │   ├── tier-badge.ts
 │   │   ├── search-controls.ts
 │   │   └── search-summary.ts
@@ -770,6 +776,7 @@ C:\code\pok\
 │   ├── logic\
 │   │   ├── tiers.ts
 │   │   ├── line-ranking.ts
+│   │   ├── line-label.ts
 │   │   └── filters.ts
 │   │
 │   └── types\
@@ -779,6 +786,7 @@ C:\code\pok\
 │   ├── licenses.txt
 │   └── data\
 │       ├── pokemon.json
+│       ├── lines.json
 │       ├── rankings.json
 │       └── metadata.json
 │
@@ -1015,7 +1023,7 @@ The source does not distinguish Elite TM moves from moves available through even
 
 4. Costume forms
 
-Decide which costume forms to hide or merge, using the overrides file.
+Costume forms are currently shown as separate rows. Decide whether to hide them.
 
 5. Special PvP formats
 

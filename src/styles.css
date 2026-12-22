@@ -33,12 +33,13 @@ h1 {
   line-height: 1.2;
 }
 
+p.source,
 header p {
   margin: 0.25rem 0 1rem;
   color: var(--muted);
 }
 
-header .source {
+p.source {
   font-size: 0.9rem;
 }
 
@@ -71,7 +72,11 @@ tbody th {
   font-weight: 500;
 }
 
-tbody tr:hover {
+.line {
+  cursor: pointer;
+}
+
+.line:hover {
   background: var(--surface);
 }
 
@@ -82,7 +87,7 @@ tbody tr:hover {
 }
 
 .league {
-  width: 5.5rem;
+  width: 8rem;
   text-align: center;
 }
 
@@ -114,6 +119,91 @@ tbody tr:hover {
   color: var(--muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.toggle {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  color: var(--muted);
+}
+
+.toggle[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--tier-s);
+  outline-offset: 3px;
+}
+
+.details td {
+  padding: 0;
+  background: var(--surface);
+}
+
+.member {
+  padding: 0.75rem 1rem;
+}
+
+.member + .member {
+  border-top: 1px solid var(--border);
+}
+
+.member-name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.member-notes {
+  margin: 0.1rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.6rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.result-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.result-league {
+  width: 3.25rem;
+}
+
+.result-rank {
+  color: var(--muted);
+}
+
+.tag {
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+.moves {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
 }
 
 footer {
@@ -148,5 +238,9 @@ footer {
 
   .league {
     width: 3.25rem;
+  }
+
+  .best-name {
+    display: none;
   }
 }

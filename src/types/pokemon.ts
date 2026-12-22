@@ -23,6 +23,8 @@ export interface PokemonMember {
   name: string;
   dex: number;
   evolvesFrom?: string;
+  /** Regional form of a regular parent, for example Alolan Marowak from Cubone. */
+  regionalBranch?: true;
   form?: string;
   shadow: boolean;
   released: boolean;
@@ -31,6 +33,15 @@ export interface PokemonMember {
 
 export interface PokemonPvPData extends PokemonMember {
   leagues: Record<League, LeagueRanking>;
+}
+
+export interface EvolutionLine {
+  /** Lowest National Pokédex number in the line. */
+  dex: number;
+  /** speciesId of the root member. */
+  lineId: string;
+  /** In evolution order, each Shadow variant directly after its normal counterpart. */
+  members: PokemonPvPData[];
 }
 
 // Files in public/data, written by scripts/update-data.ts
@@ -49,6 +60,12 @@ export interface RankingsFile {
   /** Entries are in rank order: index 0 is rank 1. */
   leagues: Record<League, RankingEntry[]>;
   ineligible: Record<League, string[]>;
+}
+
+export interface EvolutionLineEntry {
+  dex: number;
+  lineId: string;
+  members: string[];
 }
 
 export interface MetadataFile {

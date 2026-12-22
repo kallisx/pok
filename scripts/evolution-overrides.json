@@ -1,0 +1,25 @@
+{
+  "parents": [
+    { "id": "raticate", "parent": "rattata", "reason": "Source links it to Alolan Rattata" },
+    { "id": "cursola", "parent": "corsola_galarian", "reason": "Only Galarian Corsola evolves" },
+    { "id": "darmanitan_galarian_standard", "parent": "darumaka_galarian", "reason": "Source links it to regular Darumaka" },
+    { "id": "darmanitan_galarian_zen", "parent": "darumaka_galarian", "reason": "Source links it to regular Darumaka" },
+    { "id": "zoroark_hisuian", "parent": "zorua_hisuian", "reason": "Source links it to regular Zorua" },
+    { "id": "goodra_hisuian", "parent": "sliggoo_hisuian", "reason": "Source links it to regular Sliggoo" },
+    { "id": "gastrodon", "parent": "shellos", "reason": "Missing in source" },
+    { "id": "carkol", "parent": "rolycoly", "reason": "Source links it to Boltund" },
+    { "id": "coalossal", "parent": "carkol", "reason": "Source skips Carkol" },
+    { "id": "poltchageist", "parent": null, "reason": "Reversed in source" },
+    { "id": "sinistcha", "parent": "poltchageist", "reason": "Reversed in source" },
+    { "id": "manaphy", "parent": null, "reason": "Phione does not evolve" },
+    { "id": "mr_mime_galarian", "parent": null, "reason": "Mime Jr. evolves into regular Mr. Mime" },
+    { "id": "pikachu_horizons", "parent": null, "reason": "Costume form, not obtained by evolving Pichu" },
+    { "id": "pikachu_kariyushi", "parent": null, "reason": "Costume form, not obtained by evolving Pichu" },
+    { "id": "pikachu_pop_star", "parent": null, "reason": "Costume form, not obtained by evolving Pichu" },
+    { "id": "pikachu_rock_star", "parent": null, "reason": "Costume form, not obtained by evolving Pichu" },
+    { "id": "pikachu_shaymin", "parent": null, "reason": "Costume form, not obtained by evolving Pichu" }
+  ],
+  "merge": [
+    { "ids": ["burmy_plant", "burmy_sandy", "burmy_trash"], "reason": "Every Burmy form can become Mothim" }
+  ]
+}

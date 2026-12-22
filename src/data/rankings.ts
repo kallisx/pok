@@ -1,5 +1,8 @@
 import { tierForRank } from "../logic/tiers.ts";
+import { combineLines } from "./evolutions.ts";
 import type {
+  EvolutionLine,
+  EvolutionLineEntry,
   League,
   LeagueRanking,
   MetadataFile,
@@ -52,11 +55,12 @@ async function getJson<T>(name: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function loadData(): Promise<{ pokemon: PokemonPvPData[]; metadata: MetadataFile }> {
-  const [pokemon, rankings, metadata] = await Promise.all([
+export async function loadData(): Promise<{ lines: EvolutionLine[]; metadata: MetadataFile }> {
+  const [pokemon, lines, rankings, metadata] = await Promise.all([
     getJson<PokemonMember[]>("pokemon.json"),
+    getJson<EvolutionLineEntry[]>("lines.json"),
     getJson<RankingsFile>("rankings.json"),
     getJson<MetadataFile>("metadata.json"),
   ]);
-  return { pokemon: combineData(pokemon, rankings), metadata };
+  return { lines: combineLines(lines, combineData(pokemon, rankings)), metadata };
 }
