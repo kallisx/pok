@@ -6,7 +6,9 @@
   --text: #eef1f4;
   --muted: #a5b0bb;
 
-  --tier-s: #00e676;
+  --focus: #00e676;
+
+  --tier-s: #ff99ff;
   --tier-a: #66bb6a;
   --tier-b: #c0ca33;
   --tier-c: #ffb74d;
@@ -94,7 +96,7 @@ a {
 }
 
 .controls :focus-visible {
-  outline: 2px solid var(--tier-s);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -220,7 +222,7 @@ tbody th {
 }
 
 .toggle:focus-visible {
-  outline: 2px solid var(--tier-s);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 

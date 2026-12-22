@@ -132,14 +132,14 @@ The application converts PvPoke ranking data into easily understandable viabilit
 
 Proposed classification
 Tier	Meaning	Color	Hex
-S	Elite	Bright green	#00E676
+S	Elite	Pink	#FF99FF
 A	Very strong	Green	#66BB6A
 B	Good	Yellow-green	#C0CA33
 C	Situational	Amber	#FFB74D
 D	Weak	Red	#EF5350
 –	No tier (see ranking status below)	Gray	#757575
 
-S should be the brightest green, with A remaining clearly green.
+S uses pink so that it stands out clearly from the green A tier.
 
 Tier letters must remain visible alongside colors.
 
@@ -994,7 +994,7 @@ Row unit	One row per actual evolution line
 Row tier	Best-ranked member, Shadow excluded by default
 Supported initial leagues	Great, Ultra, Master
 Tier system	S/A/B/C/D by ranking position, configurable
-Tier colors	Bright green through red
+Tier colors	Pink for S, then green through red
 Primary performance metric	PvPoke Overall ranking
 Secondary metrics	Leads, Closers, Switches
 Individual Pokémon details	Expandable rows
