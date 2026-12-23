@@ -18,7 +18,14 @@ import {
 } from "../logic/matchups.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
 import { findBestSpecialty } from "../logic/roles.ts";
-import type { BaseStats, EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
+import { visibleLeagues, type Settings } from "../logic/settings.ts";
+import {
+  LEAGUES,
+  type BaseStats,
+  type EvolutionLine,
+  type League,
+  type PokemonPvPData,
+} from "../types/pokemon.ts";
 import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -36,8 +43,8 @@ const LEVEL_CHOICES: [level: number, label: string][] = [
 
 export interface IvEvaluator {
   element: HTMLElement;
-  /** Offers the Pokémon that match the search text. */
-  setQuery(query: string): void;
+  /** Offers the Pokémon that match the search text, and evaluates the visible leagues. */
+  update(query: string, settings: Settings): void;
 }
 
 function element(tag: string, className: string, text = ""): HTMLElement {
@@ -60,17 +67,25 @@ const formatBuild = ({ level, cp }: Build) => `level ${level}, CP ${cp}`;
 /** Rounds down, so that only the best combination shows 100%. */
 const formatPercent = (percent: number) => `${(Math.floor(percent * 10) / 10).toFixed(1)}%`;
 
-function describeBestUse(use: BestUse | undefined, evaluations: MemberEvaluation[]): string {
+function describeBestUse(
+  use: BestUse | undefined,
+  evaluations: MemberEvaluation[],
+  leagues: readonly League[],
+  showRaids: boolean,
+): string {
   if (!use) {
-    const raider = evaluations.find(({ member }) => isRaidWorthy(member))?.member;
+    const raider = showRaids
+      ? evaluations.find(({ member }) => isRaidWorthy(member))?.member
+      : undefined;
     const raidNote = raider ? ` ${raider.name} is useful in raids, where high Attack is better.` : "";
     for (const { member } of evaluations) {
-      const specialty = findBestSpecialty(member);
+      const specialty = findBestSpecialty(member, leagues);
       if (!specialty) continue;
       const { role, league } = specialty;
       return `Only a specialist: ${member.name} as a ${ROLE_NAMES[role]} in ${LEAGUE_NAMES[league]} League.${raidNote}`;
     }
-    return `Not recommended for PvP in any league, whatever the IVs.${raidNote}`;
+    const where = leagues.length === LEAGUES.length ? "any league" : "the leagues you show";
+    return `Not recommended for PvP in ${where}, whatever the IVs.${raidNote}`;
   }
   const { member, league, ranking, iv } = use;
   const where = `${member.name} in ${LEAGUE_NAMES[league]} League`;
@@ -196,6 +211,8 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
   panel.append(element("summary", "", "Check my Pokémon's IVs"), form, verdict, results, note);
 
   let candidates: Candidate[] = [];
+  let leagues: readonly League[] = LEAGUES;
+  let showRaids = true;
 
   const render = () => {
     if (!panel.open) return;
@@ -217,14 +234,19 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
     const ivs = { atk: 0, def: 0, hp: 0 };
     for (const { key, input } of inputs) ivs[key] = input.valueAsNumber;
     const maxLevel = Number(level.value);
-    const evaluations = evaluateIvs(candidate, ivs, maxLevel);
-    verdict.textContent = describeBestUse(findBestUse(evaluations, maxLevel), evaluations);
+    const evaluations = evaluateIvs(candidate, ivs, maxLevel, leagues);
+    verdict.textContent = describeBestUse(
+      findBestUse(evaluations, maxLevel),
+      evaluations,
+      leagues,
+      showRaids,
+    );
     results.append(
-      ...evaluations.map(({ member, leagues }) => {
+      ...evaluations.map(({ member, leagues: results }) => {
         const section = element("section", "member");
         const grid = element("div", "results");
         grid.append(
-          ...leagues.map((entry) => createLeagueResult(entry, member, maxLevel, opponentsFor)),
+          ...results.map((entry) => createLeagueResult(entry, member, maxLevel, opponentsFor)),
         );
         section.append(element("h2", "member-name", member.name), grid);
         return section;
@@ -239,7 +261,11 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
 
   return {
     element: panel,
-    setQuery(query) {
+    update(query, settings) {
+      leagues = visibleLeagues(settings);
+      showRaids = settings.columns.includes("raid");
+      // IV ranks only matter in the leagues.
+      panel.hidden = leagues.length === 0;
       const selected = pokemon.value;
       candidates = findCandidates(lines, query);
       pokemon.replaceChildren(

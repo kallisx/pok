@@ -17,10 +17,14 @@ export interface Advice {
   recommendations: Recommendation[];
 }
 
-export function adviseOn(line: EvolutionLine, member: PokemonPvPData): Advice {
+export function adviseOn(
+  line: EvolutionLine,
+  member: PokemonPvPData,
+  leagues: readonly League[] = LEAGUES,
+): Advice {
   const members = reachableMembers(line, member);
   const byTarget = new Map<PokemonPvPData, Recommendation>();
-  for (const league of LEAGUES) {
+  for (const league of leagues) {
     // Shadow Pokémon only reach Shadow evolutions, so nothing needs excluding here.
     const best = findBestMember({ ...line, members }, league, true);
     if (!best || best.ranking.tier === "D") continue;
@@ -32,7 +36,12 @@ export function adviseOn(line: EvolutionLine, member: PokemonPvPData): Advice {
 }
 
 /** Direct answers for the Pokémon the query names, or none if it is too vague. */
-export function findAdvice(lines: EvolutionLine[], query: string, includeShadow: boolean): Advice[] {
+export function findAdvice(
+  lines: EvolutionLine[],
+  query: string,
+  includeShadow: boolean,
+  leagues: readonly League[] = LEAGUES,
+): Advice[] {
   const words = queryWords(query);
   if (words.length === 0) return [];
 
@@ -52,5 +61,5 @@ export function findAdvice(lines: EvolutionLine[], query: string, includeShadow:
 
   const chosen =
     exact.length > 0 ? exact : matches.length <= MAX_PARTIAL_MATCHES ? matches : [];
-  return chosen.map(({ line, member }) => adviseOn(line, member));
+  return chosen.map(({ line, member }) => adviseOn(line, member, leagues));
 }

@@ -1,5 +1,24 @@
+import { COLUMN_NAMES, type JunkRules } from "../logic/settings.ts";
+import { LEAGUES } from "../types/pokemon.ts";
+
+/** Says what was checked, and names what the user has chosen to leave out. */
+function describeRules({ leagues, raids, littleCup }: JunkRules): string {
+  const uses = (included: boolean) => [
+    ...LEAGUES.filter((league) => leagues.includes(league) === included).map(
+      (league) => `${COLUMN_NAMES[league]} League`,
+    ),
+    ...(littleCup === included ? ["Little Cup"] : []),
+    ...(raids === included ? ["raids"] : []),
+  ];
+  const ignored = uses(false);
+  const checked = `Junk means no known use in ${uses(true).join(", ")}, not even in a single battle role.`;
+  return ignored.length === 0
+    ? checked
+    : `${checked} Your settings ignore ${ignored.join(", ")}, so Pokémon that are only good there are listed as junk.`;
+}
+
 /** Explains the junk view and offers the text to paste into Pokémon GO. */
-export function createJunkPanel(searchText: string): HTMLElement {
+export function createJunkPanel(searchText: string, rules: JunkRules): HTMLElement {
   const panel = document.createElement("section");
   panel.className = "advice junk-panel";
 
@@ -35,8 +54,7 @@ export function createJunkPanel(searchText: string): HTMLElement {
   actions.append(button, status);
 
   const warning = document.createElement("p");
-  warning.textContent =
-    "Transfers cannot be undone, so look through the results first. Junk means no known use in Great, Ultra, or Master League (not even in a single battle role), Little Cup, or raids. It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.";
+  warning.textContent = `Transfers cannot be undone, so look through the results first. ${describeRules(rules)} It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.`;
 
   panel.append(heading, intro, text, actions, warning);
   return panel;

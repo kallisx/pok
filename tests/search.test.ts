@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adviseOn, findAdvice } from "../src/logic/advice.ts";
 import { selectLines, type ViewOptions } from "../src/logic/filters.ts";
+import { DEFAULT_SETTINGS } from "../src/logic/settings.ts";
 import { tierForRank } from "../src/logic/tiers.ts";
 import {
   LEAGUES,
@@ -71,6 +72,7 @@ const defaults: ViewOptions = {
   minTier: "any",
   includeShadow: false,
   sort: "dex",
+  settings: DEFAULT_SETTINGS,
 };
 const select = (options: Partial<ViewOptions>) =>
   selectLines(lines, { ...defaults, ...options }).map((entry) => entry.lineId);

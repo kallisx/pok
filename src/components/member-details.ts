@@ -2,6 +2,7 @@ import { findBestBuild, type Build } from "../logic/iv.ts";
 import { findBestMember } from "../logic/line-ranking.ts";
 import { findBestRaider } from "../logic/raids.ts";
 import { bestRoles, findSpecialty, type RoleResult } from "../logic/roles.ts";
+import { COLUMN_NAMES, type Column } from "../logic/settings.ts";
 import {
   LEAGUES,
   type EvolutionLine,
@@ -12,11 +13,7 @@ import {
 } from "../types/pokemon.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
 
-export const LEAGUE_NAMES: Record<League, string> = {
-  great: "Great",
-  ultra: "Ultra",
-  master: "Master",
-};
+export const LEAGUE_NAMES: Record<League, string> = COLUMN_NAMES;
 
 export const ROLE_NAMES: Record<Role, string> = {
   lead: "lead",
@@ -127,10 +124,15 @@ function describe(member: PokemonPvPData): string {
   return notes.join(". ");
 }
 
-export function createMemberDetails(line: EvolutionLine, includeShadow: boolean): HTMLElement {
+export function createMemberDetails(
+  line: EvolutionLine,
+  includeShadow: boolean,
+  columns: readonly Column[],
+): HTMLElement {
   const details = element("div", "members");
+  const leagues = LEAGUES.filter((league) => columns.includes(league));
   const best = Object.fromEntries(
-    LEAGUES.map((league) => [league, findBestMember(line, league, includeShadow)?.member]),
+    leagues.map((league) => [league, findBestMember(line, league, includeShadow)?.member]),
   );
 
   const bestRaider = findBestRaider(line, includeShadow)?.member;
@@ -143,15 +145,17 @@ export function createMemberDetails(line: EvolutionLine, includeShadow: boolean)
 
     const results = element("div", "results");
     results.append(
-      ...LEAGUES.map((league) =>
+      ...leagues.map((league) =>
         createResult(
           league,
           member,
           line.members.length > 1 && best[league] === member,
         ),
       ),
-      createRaidResult(member, line.members.length > 1 && bestRaider === member),
     );
+    if (columns.includes("raid")) {
+      results.append(createRaidResult(member, line.members.length > 1 && bestRaider === member));
+    }
     section.append(results);
     details.append(section);
   }

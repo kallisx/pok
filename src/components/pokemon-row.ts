@@ -3,11 +3,11 @@ import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
 import { findBestRaider } from "../logic/raids.ts";
 import { lineLabel } from "../logic/line-label.ts";
 import {
-  LEAGUES,
   type EvolutionLine,
   type League,
   type PokemonPvPData,
 } from "../types/pokemon.ts";
+import { junkRules, type Settings } from "../logic/settings.ts";
 import { createMemberDetails } from "./member-details.ts";
 import { typeName } from "./member-details.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
@@ -61,8 +61,9 @@ export function createPokemonRow(
   line: EvolutionLine,
   includeShadow: boolean,
   markJunk: boolean,
+  settings: Settings,
 ): HTMLTableRowElement[] {
-  const shown = markJunk ? junkPart(line, includeShadow) : line;
+  const shown = markJunk ? junkPart(line, includeShadow, junkRules(settings)) : line;
   const detailsId = `details-${line.lineId}`;
 
   const row = document.createElement("tr");
@@ -93,8 +94,11 @@ export function createPokemonRow(
   row.append(
     dex,
     name,
-    ...LEAGUES.map((league) => createLeagueCell(shown, league, includeShadow)),
-    createRaidCell(shown, includeShadow),
+    ...settings.columns.map((column) =>
+      column === "raid"
+        ? createRaidCell(shown, includeShadow)
+        : createLeagueCell(shown, column, includeShadow),
+    ),
   );
 
   const detailsRow = document.createElement("tr");
@@ -107,7 +111,9 @@ export function createPokemonRow(
   // The button covers keyboard and screen readers; its clicks bubble up to here.
   row.addEventListener("click", () => {
     const expand = detailsRow.hidden;
-    if (expand && !detailsCell.hasChildNodes()) detailsCell.append(createMemberDetails(line, includeShadow));
+    if (expand && !detailsCell.hasChildNodes()) {
+      detailsCell.append(createMemberDetails(line, includeShadow, settings.columns));
+    }
     detailsRow.hidden = !expand;
     toggle.setAttribute("aria-expanded", String(expand));
   });

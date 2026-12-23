@@ -38,9 +38,12 @@ export function findSpecialty(league: League, ranking: RankedResult): Specialty 
   return best && ranking.tier === "D" ? { ...best, league } : undefined;
 }
 
-/** The best specialty in any league. */
-export function findBestSpecialty(member: PokemonPvPData): Specialty | undefined {
-  return LEAGUES.flatMap((league) => {
+/** The best specialty in any of the leagues. */
+export function findBestSpecialty(
+  member: PokemonPvPData,
+  leagues: readonly League[] = LEAGUES,
+): Specialty | undefined {
+  return leagues.flatMap((league) => {
     const ranking = member.leagues[league];
     const specialty = ranking.status === "ranked" ? findSpecialty(league, ranking) : undefined;
     return specialty ? [specialty] : [];

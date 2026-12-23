@@ -1,4 +1,14 @@
 import type { ViewOptions } from "../logic/filters.ts";
+import { COLUMNS, type Column } from "../logic/settings.ts";
+
+/** What this form controls. The settings panel provides the rest. */
+export type SearchOptions = Omit<ViewOptions, "settings">;
+
+export interface SearchControls {
+  element: HTMLFormElement;
+  /** Offers only visible columns for filtering and sorting, and calls onChange. */
+  setColumns(columns: readonly Column[]): void;
+}
 
 type Choice<T extends string> = [value: T, label: string];
 
@@ -42,8 +52,22 @@ function createSelect<T extends string>(choices: Choice<T>[]): HTMLSelectElement
   return select;
 }
 
+/** Keeps the selected value if it is still offered. Otherwise the first choice applies. */
+function limitToColumns(
+  select: HTMLSelectElement,
+  choices: Choice<string>[],
+  columns: readonly string[],
+): void {
+  const { value } = select;
+  const offered = choices.filter(
+    ([choice]) => columns.includes(choice) || !(COLUMNS as readonly string[]).includes(choice),
+  );
+  select.replaceChildren(...offered.map(([choice, label]) => new Option(label, choice)));
+  if (offered.some(([choice]) => choice === value)) select.value = value;
+}
+
 /** Calls onChange after every edit. The first choice of each list is the default. */
-export function createSearchControls(onChange: (options: ViewOptions) => void): HTMLFormElement {
+export function createSearchControls(onChange: (options: SearchOptions) => void): SearchControls {
   const search = document.createElement("input");
   search.type = "search";
   search.placeholder = "Name or Pokédex number";
@@ -75,7 +99,7 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
   );
 
   form.addEventListener("submit", (event) => event.preventDefault());
-  form.addEventListener("input", () => {
+  const report = () => {
     // These two only define the minimum tier, which the junk view does not use.
     league.disabled = minTier.disabled = show.value === "junk";
     onChange({
@@ -86,6 +110,14 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
       sort: sort.value as ViewOptions["sort"],
       includeShadow: shadow.checked,
     });
-  });
-  return form;
+  };
+  form.addEventListener("input", report);
+  return {
+    element: form,
+    setColumns(columns) {
+      limitToColumns(league, LEAGUE_CHOICES, columns);
+      limitToColumns(sort, SORT_CHOICES, columns);
+      report();
+    },
+  };
 }

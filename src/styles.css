@@ -335,6 +335,41 @@ tbody th {
   outline-offset: 1px;
 }
 
+.settings fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+}
+
+.option input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--tier-a);
+}
+
+.settings :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.settings > summary,
 .iv-panel > summary {
   font-weight: 600;
   cursor: pointer;

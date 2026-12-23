@@ -1,8 +1,8 @@
 import type { EvolutionLine, League, PokemonPvPData, Tier } from "../types/pokemon.ts";
-import { LEAGUES } from "../types/pokemon.ts";
 import { junkPart } from "./junk.ts";
 import { findBestMember } from "./line-ranking.ts";
 import { compareRaids, findBestRaider, raidTier } from "./raids.ts";
+import { junkRules, visibleLeagues, type Settings } from "./settings.ts";
 
 export interface ViewOptions {
   query: string;
@@ -11,6 +11,7 @@ export interface ViewOptions {
   minTier: Tier | "any";
   includeShadow: boolean;
   sort: League | "dex" | "raid";
+  settings: Settings;
 }
 
 const TIER_ORDER: Tier[] = ["S", "A", "B", "C", "D"];
@@ -38,12 +39,15 @@ export function matchesQuery(member: PokemonPvPData, query: string): boolean {
 function meetsTier(line: EvolutionLine, options: ViewOptions): boolean {
   if (options.minTier === "any") return true;
   const limit = TIER_ORDER.indexOf(options.minTier);
-  if (options.league === "raid") {
+  const leagues =
+    options.league === "any" ? visibleLeagues(options.settings) : [options.league];
+  // Without visible leagues, raids are all that is left to filter by.
+  if (options.league === "raid" || leagues.length === 0) {
     const best = findBestRaider(line, options.includeShadow);
     return best !== undefined && TIER_ORDER.indexOf(raidTier(best.raid)) <= limit;
   }
-  const leagues = options.league === "any" ? LEAGUES : [options.league];
   return leagues.some((league) => {
+    if (league === "raid") return false;
     const best = findBestMember(line, league, options.includeShadow);
     return best !== undefined && TIER_ORDER.indexOf(best.ranking.tier) <= limit;
   });
@@ -53,9 +57,10 @@ function meetsTier(line: EvolutionLine, options: ViewOptions): boolean {
 export function selectLines(lines: EvolutionLine[], options: ViewOptions): EvolutionLine[] {
   const { sort, includeShadow } = options;
   const isJunkView = options.show === "junk";
+  const rules = junkRules(options.settings);
   // What the row stands for: the whole line, or only its junk.
   const shown = new Map(
-    lines.map((line) => [line, isJunkView ? junkPart(line, includeShadow) : line]),
+    lines.map((line) => [line, isJunkView ? junkPart(line, includeShadow, rules) : line]),
   );
   const selected = lines.filter(
     (line) =>

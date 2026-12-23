@@ -2,21 +2,15 @@ import "./styles.css";
 import { createIvEvaluator } from "./components/iv-evaluator.ts";
 import { createJunkPanel } from "./components/junk-panel.ts";
 import { createPokemonTable } from "./components/pokemon-table.ts";
-import { createSearchControls } from "./components/search-controls.ts";
+import { createSettingsPanel } from "./components/settings-panel.ts";
+import { createSearchControls, type SearchOptions } from "./components/search-controls.ts";
 import { createSearchSummary } from "./components/search-summary.ts";
 import { loadData } from "./data/rankings.ts";
+import { loadSettings, saveSettings } from "./data/settings-storage.ts";
 import { findAdvice } from "./logic/advice.ts";
-import { selectLines, type ViewOptions } from "./logic/filters.ts";
+import { selectLines } from "./logic/filters.ts";
 import { junkSearchText } from "./logic/junk.ts";
-
-const DEFAULT_OPTIONS: ViewOptions = {
-  query: "",
-  show: "all",
-  league: "any",
-  minTier: "any",
-  includeShadow: false,
-  sort: "dex",
-};
+import { junkRules, visibleLeagues, type JunkRules } from "./logic/settings.ts";
 
 function getElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -37,15 +31,28 @@ try {
   getElement("data-date").textContent = `, updated ${date}`;
 
   const table = createPokemonTable();
-  const junkPanel = createJunkPanel(junkSearchText(lines));
+  let settings = loadSettings();
+  // Kept until the rules change, so that typing in the search field stays fast.
+  let junk: { key: string; panel: HTMLElement } | undefined;
+  const junkPanelFor = (rules: JunkRules) => {
+    const key = JSON.stringify(rules);
+    if (junk?.key !== key) {
+      junk = { key, panel: createJunkPanel(junkSearchText(lines, rules), rules) };
+    }
+    return junk.panel;
+  };
   const ivEvaluator = createIvEvaluator(lines);
-  const update = (options: ViewOptions) => {
-    ivEvaluator.setQuery(options.query);
+  const update = (search: SearchOptions) => {
+    const options = { ...search, settings };
+    ivEvaluator.update(options.query, settings);
     const selected = selectLines(lines, options);
     table.show(selected, options);
     summary.replaceChildren(
-      ...(options.show === "junk" ? [junkPanel] : []),
-      ...createSearchSummary(findAdvice(lines, options.query, options.includeShadow)),
+      ...(options.show === "junk" ? [junkPanelFor(junkRules(settings))] : []),
+      ...createSearchSummary(
+        findAdvice(lines, options.query, options.includeShadow, visibleLeagues(settings)),
+        settings,
+      ),
     );
     count.textContent =
       selected.length === 0
@@ -53,10 +60,16 @@ try {
         : `${selected.length} evolution line${selected.length === 1 ? "" : "s"}`;
   };
 
-  getElement("controls").replaceChildren(createSearchControls(update));
+  const controls = createSearchControls(update);
+  const settingsPanel = createSettingsPanel(settings, (changed) => {
+    settings = changed;
+    saveSettings(settings);
+    controls.setColumns(settings.columns);
+  });
+  getElement("controls").replaceChildren(controls.element, settingsPanel);
   getElement("iv").replaceChildren(ivEvaluator.element);
   pokedex.replaceChildren(table.element);
-  update(DEFAULT_OPTIONS);
+  controls.setColumns(settings.columns);
 } catch (error) {
   console.error(error);
   pokedex.textContent = "The rankings could not be loaded. Reload the page to try again.";

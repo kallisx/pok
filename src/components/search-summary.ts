@@ -1,7 +1,8 @@
 import type { Advice, Recommendation } from "../logic/advice.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
 import { bestRoles, findBestSpecialty } from "../logic/roles.ts";
-import type { PokemonPvPData } from "../types/pokemon.ts";
+import { visibleLeagues, type Settings } from "../logic/settings.ts";
+import { LEAGUES, type PokemonPvPData } from "../types/pokemon.ts";
 import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -28,26 +29,30 @@ function createRecommendation(advice: Advice, { target, results }: Recommendatio
 }
 
 /** What a Pokémon without a good tier can still be used for. */
-function describeOtherUses(member: PokemonPvPData): string {
+function describeOtherUses(member: PokemonPvPData, settings: Settings): string {
   const uses: string[] = [];
-  const specialty = findBestSpecialty(member);
+  const specialty = findBestSpecialty(member, visibleLeagues(settings));
   if (specialty) {
     uses.push(`specialist ${ROLE_NAMES[specialty.role]} in ${LEAGUE_NAMES[specialty.league]} League`);
   }
-  if (isRaidWorthy(member)) uses.push("useful in raids");
+  if (settings.columns.includes("raid") && isRaidWorthy(member)) uses.push("useful in raids");
   return uses.length > 0 ? ` (${uses.join(", ")})` : "";
 }
 
 /** One shared card, because some Pokémon have many weak forms. */
-function createNotRecommended(advice: Advice[]): HTMLElement {
+function createNotRecommended(advice: Advice[], settings: Settings): HTMLElement {
   const section = document.createElement("section");
   section.className = "advice";
   const heading = document.createElement("h2");
-  heading.textContent = "Not recommended for PvP";
+  const leagues = visibleLeagues(settings);
+  heading.textContent =
+    leagues.length === LEAGUES.length
+      ? "Not recommended for PvP"
+      : `Not recommended for ${leagues.map((league) => LEAGUE_NAMES[league]).join(" or ")} League`;
   const names = document.createElement("p");
   names.className = "recommendation";
   names.textContent = advice
-    .map(({ member }) => member.name + describeOtherUses(member))
+    .map(({ member }) => member.name + describeOtherUses(member, settings))
     .join(", ");
   section.append(heading, names);
   return section;
@@ -65,8 +70,9 @@ function createAdvice(advice: Advice): HTMLElement {
   return section;
 }
 
-export function createSearchSummary(advice: Advice[]): HTMLElement[] {
+export function createSearchSummary(advice: Advice[], settings: Settings): HTMLElement[] {
+  if (visibleLeagues(settings).length === 0) return [];
   const useful = advice.filter(({ recommendations }) => recommendations.length > 0);
   const weak = advice.filter(({ recommendations }) => recommendations.length === 0);
-  return [...useful.map(createAdvice), ...(weak.length > 0 ? [createNotRecommended(weak)] : [])];
+  return [...useful.map(createAdvice), ...(weak.length > 0 ? [createNotRecommended(weak, settings)] : [])];
 }

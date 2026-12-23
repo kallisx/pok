@@ -72,12 +72,13 @@ export function evaluateIvs(
   { line, member }: Candidate,
   ivs: BaseStats,
   maxLevel: number,
+  shownLeagues: readonly League[] = LEAGUES,
 ): MemberEvaluation[] {
   return reachableMembers(line, member)
     .filter(({ released }) => released)
     .map((target) => ({
       member: target,
-      leagues: LEAGUES.map((league) => {
+      leagues: shownLeagues.map((league) => {
         const ranking = target.leagues[league];
         return ranking.status === "ranked"
           ? { league, ranking, iv: rankIvs(target.stats, ivs, league, maxLevel) }
