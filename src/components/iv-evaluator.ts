@@ -20,10 +20,11 @@ import type { BaseStats, EvolutionLine, League, PokemonPvPData } from "../types/
 import { LEAGUE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
-const IV_FIELDS: [key: keyof BaseStats, label: string][] = [
-  ["atk", "Attack IV"],
-  ["def", "Defense IV"],
-  ["hp", "HP IV"],
+/** The defaults are close to the best IVs in most cases with a CP limit. */
+const IV_FIELDS: [key: keyof BaseStats, label: string, initial: number][] = [
+  ["atk", "Attack IV", 0],
+  ["def", "Defense IV", 15],
+  ["hp", "HP IV", 15],
 ];
 const LEVEL_CHOICES: [level: number, label: string][] = [
   [50, "50"],
@@ -146,15 +147,20 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
   const pokemon = document.createElement("select");
   const level = document.createElement("select");
   level.append(...LEVEL_CHOICES.map(([value, label]) => new Option(label, String(value))));
-  const inputs = IV_FIELDS.map(([key, label]) => {
+  const inputs = IV_FIELDS.map(([key, label, initial]) => {
     const input = document.createElement("input");
     input.type = "number";
-    input.min = "0";
+    // One below 0, so that stepping down from 0 is possible and can wrap to 15.
+    input.min = "-1";
     input.max = "15";
     input.step = "1";
     input.required = true;
     input.inputMode = "numeric";
     input.placeholder = "0–15";
+    input.value = String(initial);
+    input.addEventListener("input", () => {
+      if (input.valueAsNumber === -1) input.value = "15";
+    });
     return { key, label, input };
   });
 

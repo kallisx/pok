@@ -678,6 +678,8 @@ Attack: 0–15
 Defense: 0–15
 HP: 0–15
 
+The fields start at 0/15/15. Stepping down from 0 goes to 15.
+
 The application calculates its PvP IV rank.
 
 Example
