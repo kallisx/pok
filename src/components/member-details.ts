@@ -1,12 +1,14 @@
 import { findBestBuild, type Build } from "../logic/iv.ts";
 import { findBestMember } from "../logic/line-ranking.ts";
 import { findBestRaider } from "../logic/raids.ts";
+import { bestRoles, findSpecialty, type RoleResult } from "../logic/roles.ts";
 import {
   LEAGUES,
   type EvolutionLine,
   type KeepReason,
   type League,
   type PokemonPvPData,
+  type Role,
 } from "../types/pokemon.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
 
@@ -14,6 +16,14 @@ export const LEAGUE_NAMES: Record<League, string> = {
   great: "Great",
   ultra: "Ultra",
   master: "Master",
+};
+
+export const ROLE_NAMES: Record<Role, string> = {
+  lead: "lead",
+  closer: "closer",
+  switch: "safe switch",
+  charger: "charger",
+  attacker: "attacker",
 };
 
 function element(tag: string, className: string, text = ""): HTMLElement {
@@ -40,6 +50,10 @@ function createMoves(moves: string[], exclusiveMoves: string[]): HTMLElement {
     exclusiveMoves.includes(move) ? `${move} ★` : move,
   );
   return element("p", "moves", [fast, charged.join(", ")].filter(Boolean).join(" + "));
+}
+
+function formatRoles(roles: RoleResult[]): string {
+  return `Good as: ${roles.map(({ role, rank }) => `${ROLE_NAMES[role]} (#${rank})`).join(", ")}`;
 }
 
 function createRaidResult(member: PokemonPvPData, isBest: boolean): HTMLElement {
@@ -74,8 +88,11 @@ function createResult(
 
   heading.append(element("span", "result-rank", `#${ranking.rank}, score ${ranking.score}`));
   if (isBest) heading.append(element("span", "tag", "Best"));
+  if (findSpecialty(league, ranking)) heading.append(element("span", "tag", "Specialist"));
   if (ranking.needsXL) heading.append(element("span", "tag", "XL Candy"));
 
+  const roles = bestRoles(league, ranking);
+  if (roles.length > 0) result.append(element("p", "moves", formatRoles(roles)));
   result.append(
     createMoves(ranking.moves, ranking.exclusiveMoves),
     element("p", "moves", formatBestIvs(findBestBuild(member.stats, league, MAX_LEVEL))),

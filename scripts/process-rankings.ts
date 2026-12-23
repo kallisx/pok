@@ -1,8 +1,9 @@
-import type {
-  League,
-  PokemonMember,
-  RankingEntry,
-  RankingsFile,
+import {
+  ROLES,
+  type League,
+  type PokemonMember,
+  type RankingEntry,
+  type RankingsFile,
 } from "../src/types/pokemon.ts";
 import type { GameMaster, SourcePokemon, SourceRanking } from "./pvpoke-types.ts";
 
@@ -52,7 +53,21 @@ export function buildPokemon(gameMaster: GameMaster): PokemonMember[] {
     .sort((a, b) => a.dex - b.dex || (a.speciesId < b.speciesId ? -1 : 1));
 }
 
-function buildEntry(ranking: SourceRanking, source: SourcePokemon, league: League): RankingEntry {
+/** Raw role scores cannot be compared between roles, so they become ranks. */
+function rankRoles(rankings: SourceRanking[]): (ranking: SourceRanking) => number[] | undefined {
+  const sorted = ROLES.map((_, index) =>
+    rankings.map(({ scores }) => scores?.[index] ?? 0).sort((a, b) => b - a),
+  );
+  return ({ scores }) =>
+    scores && sorted.map((all, index) => 1 + all.findIndex((score) => score <= scores[index]!));
+}
+
+function buildEntry(
+  ranking: SourceRanking,
+  source: SourcePokemon,
+  league: League,
+  roles: number[] | undefined,
+): RankingEntry {
   const moves = ranking.moveset.filter((move) => move !== NO_MOVE);
   const special = [...(source.eliteMoves ?? []), ...(source.legacyMoves ?? []), PURIFIED_MOVE];
   const exclusive = moves.filter((move) => special.includes(move));
@@ -62,6 +77,7 @@ function buildEntry(ranking: SourceRanking, source: SourcePokemon, league: Leagu
     score: ranking.score,
     moves,
     ...(exclusive.length > 0 && { exclusive }),
+    ...(roles && { roles }),
     ...(level > 40 && { xl: true as const }),
   };
 }
@@ -72,8 +88,12 @@ export function buildRankings(
   rankings: Record<League, SourceRanking[]>,
 ): RankingsFile {
   const byId = new Map(gameMaster.pokemon.map((pokemon) => [pokemon.speciesId, pokemon]));
-  const build = (league: League) =>
-    rankings[league].map((ranking) => buildEntry(ranking, byId.get(ranking.speciesId)!, league));
+  const build = (league: League) => {
+    const rolesOf = rankRoles(rankings[league]);
+    return rankings[league].map((ranking) =>
+      buildEntry(ranking, byId.get(ranking.speciesId)!, league, rolesOf(ranking)),
+    );
+  };
 
   const leagues = { great: build("great"), ultra: build("ultra"), master: build("master") };
   const usedMoves = new Set(Object.values(leagues).flat().flatMap((entry) => entry.moves));

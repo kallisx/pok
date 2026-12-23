@@ -21,10 +21,13 @@ export interface GameMaster {
   pokemon: SourcePokemon[];
   moves: { moveId: string; name: string; type: string; power: number; energyGain: number }[];
   greatLeagueIneligible: string[];
+  rankingScenarios?: { slug: string }[];
 }
 
 export interface SourceRanking {
   speciesId: string;
   score: number;
+  /** Role scores in the order of rankingScenarios, then consistency. */
+  scores?: number[];
   moveset: string[];
 }

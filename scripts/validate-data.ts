@@ -93,6 +93,23 @@ export function validateSource(
   return errors;
 }
 
+/** What PvPoke calls the roles in ROLES. */
+const ROLE_SLUGS = ["leads", "closers", "switches", "chargers", "attackers"];
+
+/** A changed order would silently mislabel every role. */
+export function validateRoles(
+  gameMaster: GameMaster,
+  rankings: Record<League, SourceRanking[]>,
+): string[] {
+  const slugs = gameMaster.rankingScenarios?.map(({ slug }) => slug) ?? [];
+  if (slugs.join() !== ROLE_SLUGS.join()) return [`roles: unexpected order ${slugs.join()}`];
+  return LEAGUES.flatMap((league) =>
+    rankings[league]
+      .filter(({ scores }) => !scores || ROLE_SLUGS.some((_, i) => !Number.isFinite(scores[i])))
+      .map(({ speciesId }) => `${league}: incomplete role scores for ${speciesId}`),
+  );
+}
+
 /** Without this ranking, good Little Cup Pokémon would silently look like junk. */
 export function validateLittleCup(
   gameMaster: GameMaster,

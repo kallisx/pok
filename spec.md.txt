@@ -333,6 +333,7 @@ The user can list Pokémon that have no known use and copy a text that finds the
 A Pokémon is junk only if all of this holds for it and for everything it can still evolve into:
 
 It is D-tier, unranked, or ineligible in every league. "No data" never counts as junk.
+It is not a specialist in any league (see section 5).
 It is not raid-worthy.
 It has no other reason to be kept: legendary, mythical, Ultra Beast, region-exclusive, able to Mega Evolve, has an unreleased evolution, may evolve into a regional form during events, strong gym defender, top 100 in Little Cup (PvPoke ranking), or hard to find.
 
@@ -479,17 +480,16 @@ Design decision
 
 Use Overall as the primary tier indicator.
 
-Each entry in the Overall files contains a scores array with the role scores. The order appears to be: leads, closers, switches, chargers, attackers, consistency. This was confirmed for one Pokémon only, so verify it across the full dataset before use. If it holds, the separate role files do not need to be downloaded.
+Each entry in the Overall files contains a scores array with the role scores. The order is: leads, closers, switches, chargers, attackers, consistency. On 2026-12-23 all 2,420 entries were compared with the separate role files and every score matched, so those files are not downloaded. The import stops if the order in the game master's rankingScenarios changes.
 
 These can help identify Pokémon that are valuable in specialized roles despite mediocre overall rankings.
 
-Future feature
+Role recommendations
 
-Show role-specific recommendations:
+Role scores cannot be compared between roles, so the import turns them into ranks. Each role rank gets a tier with the same cutoffs as the overall rank.
 
-Strong lead
-Good safe switch
-Strong closer
+The details show up to two roles where the Pokémon is B-tier or better, best first. The search answer names the best one. Consistency is not a role and is not shown.
+Specialist: D-tier overall, but S or A in a role. Specialists are marked, only their S and A roles are shown, and they are never junk.
 
 Do not automatically classify every high-ranked Pokémon as equally useful in all roles.
 
@@ -576,8 +576,8 @@ interface LeagueRanking {
   exclusiveMoves?: string[];
   needsXL?: boolean;
 
-  // Added in Phase 5
-  roleScores?: number[];
+  // Rank in each role: lead, closer, switch, charger, attacker
+  roleRanks?: Record<Role, number>;
 }
 
 interface PokemonPvPData {
@@ -1090,7 +1090,7 @@ These require validation or implementation choices.
 
 1. Tier cutoff tuning
 
-The rank-based method is decided. The exact cutoffs may be adjusted after using the application.
+The rank-based method is decided. On 2026-12-23 the cutoffs were compared with PvPoke's hand-picked lists of relevant Pokémon: all 43 in Great, all 47 in Ultra, and 29 of 32 in Master League were B-tier or better. The cutoffs were therefore kept. They may still be adjusted after using the application.
 
 2. Ultra League ineligibility
 

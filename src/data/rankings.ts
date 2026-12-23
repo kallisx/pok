@@ -1,14 +1,16 @@
 import { tierForRank } from "../logic/tiers.ts";
 import { combineLines } from "./evolutions.ts";
-import type {
-  EvolutionLine,
-  EvolutionLineEntry,
-  League,
-  LeagueRanking,
-  MetadataFile,
-  PokemonMember,
-  PokemonPvPData,
-  RankingsFile,
+import {
+  ROLES,
+  type Role,
+  type EvolutionLine,
+  type EvolutionLineEntry,
+  type League,
+  type LeagueRanking,
+  type MetadataFile,
+  type PokemonMember,
+  type PokemonPvPData,
+  type RankingsFile,
 } from "../types/pokemon.ts";
 
 /** Combines the two data files and gives every Pokémon one status per league. */
@@ -38,6 +40,11 @@ export function combineData(pokemon: PokemonMember[], file: RankingsFile): Pokem
         moves: entry.moves.map(moveName),
         exclusiveMoves: (entry.exclusive ?? []).map(moveName),
         ...(fast && { fastMove: { name: moveName(fastId!), ...fast } }),
+        ...(entry.roles && {
+          roleRanks: Object.fromEntries(
+            ROLES.map((role, index) => [role, entry.roles![index]!]),
+          ) as Record<Role, number>,
+        }),
         needsXL: entry.xl ?? false,
       };
     };

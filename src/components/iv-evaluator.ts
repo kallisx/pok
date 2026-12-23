@@ -17,8 +17,9 @@ import {
   type DamageChanges,
 } from "../logic/matchups.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
+import { findBestSpecialty } from "../logic/roles.ts";
 import type { BaseStats, EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
-import { LEAGUE_NAMES } from "./member-details.ts";
+import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
 /** The defaults are close to the best IVs in most cases with a CP limit. */
@@ -63,6 +64,12 @@ function describeBestUse(use: BestUse | undefined, evaluations: MemberEvaluation
   if (!use) {
     const raider = evaluations.find(({ member }) => isRaidWorthy(member))?.member;
     const raidNote = raider ? ` ${raider.name} is useful in raids, where high Attack is better.` : "";
+    for (const { member } of evaluations) {
+      const specialty = findBestSpecialty(member);
+      if (!specialty) continue;
+      const { role, league } = specialty;
+      return `Only a specialist: ${member.name} as a ${ROLE_NAMES[role]} in ${LEAGUE_NAMES[league]} League.${raidNote}`;
+    }
     return `Not recommended for PvP in any league, whatever the IVs.${raidNote}`;
   }
   const { member, league, ranking, iv } = use;

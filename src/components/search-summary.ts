@@ -1,6 +1,8 @@
 import type { Advice, Recommendation } from "../logic/advice.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
-import { LEAGUE_NAMES } from "./member-details.ts";
+import { bestRoles, findBestSpecialty } from "../logic/roles.ts";
+import type { PokemonPvPData } from "../types/pokemon.ts";
+import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
 function createRecommendation(advice: Advice, { target, results }: Recommendation): HTMLElement {
@@ -15,12 +17,25 @@ function createRecommendation(advice: Advice, { target, results }: Recommendatio
     const result = document.createElement("span");
     result.className = "recommendation-result";
     result.append(`${LEAGUE_NAMES[league]} `, createTierBadge(ranking));
+    const role = bestRoles(league, ranking)[0];
+    if (role) result.append(` ${ROLE_NAMES[role.role]}`);
     item.append(result);
   }
 
   const moves = new Set(results.flatMap(({ ranking }) => ranking.exclusiveMoves));
   if (moves.size > 0) item.append(`Needs ${[...moves].join(", ")} ★`);
   return item;
+}
+
+/** What a Pokémon without a good tier can still be used for. */
+function describeOtherUses(member: PokemonPvPData): string {
+  const uses: string[] = [];
+  const specialty = findBestSpecialty(member);
+  if (specialty) {
+    uses.push(`specialist ${ROLE_NAMES[specialty.role]} in ${LEAGUE_NAMES[specialty.league]} League`);
+  }
+  if (isRaidWorthy(member)) uses.push("useful in raids");
+  return uses.length > 0 ? ` (${uses.join(", ")})` : "";
 }
 
 /** One shared card, because some Pokémon have many weak forms. */
@@ -32,7 +47,7 @@ function createNotRecommended(advice: Advice[]): HTMLElement {
   const names = document.createElement("p");
   names.className = "recommendation";
   names.textContent = advice
-    .map(({ member }) => (isRaidWorthy(member) ? `${member.name} (useful in raids)` : member.name))
+    .map(({ member }) => member.name + describeOtherUses(member))
     .join(", ");
   section.append(heading, names);
   return section;

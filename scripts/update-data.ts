@@ -17,6 +17,7 @@ import {
   validateLittleCup,
   validateOverrides,
   validateRaidMoves,
+  validateRoles,
   validateSource,
 } from "./validate-data.ts";
 
@@ -70,6 +71,7 @@ async function main(): Promise<void> {
   ]);
   const source = { great, ultra, master };
   stopOnErrors(validateSource(gameMaster, source));
+  stopOnErrors(validateRoles(gameMaster, source));
   stopOnErrors(validateLittleCup(gameMaster, little, LITTLE_CUP_KEEP));
   const raidMoves = parseRaidMoves(gameFile);
   stopOnErrors(validateRaidMoves(gameMaster, raidMoves));

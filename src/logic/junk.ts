@@ -1,6 +1,7 @@
 import { LEAGUES, type EvolutionLine, type PokemonPvPData } from "../types/pokemon.ts";
 import { reachableMembers } from "./line-ranking.ts";
 import { isRaidWorthy } from "./raids.ts";
+import { findBestSpecialty } from "./roles.ts";
 
 /** Tags that keep individually valuable Pokémon out of the search text. */
 const SEARCH_EXCLUSIONS = [
@@ -21,12 +22,13 @@ const SEARCH_EXCLUSIONS = [
 
 /**
  * True only when neither the Pokémon nor anything it can become has a known use:
- * nothing above D in any league, no raid role, and no other reason to keep it.
+ * nothing above D in any league, no top role in battle, no raid role, and no other reason to keep it.
  */
 export function isJunk(line: EvolutionLine, member: PokemonPvPData): boolean {
   return reachableMembers(line, member).every(
     (candidate) =>
       !isRaidWorthy(candidate) &&
+      !findBestSpecialty(candidate) &&
       !candidate.keep?.length &&
       LEAGUES.every((league) => {
         const ranking = candidate.leagues[league];

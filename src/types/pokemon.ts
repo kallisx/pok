@@ -1,6 +1,10 @@
 export const LEAGUES = ["great", "ultra", "master"] as const;
 export type League = (typeof LEAGUES)[number];
 
+/** PvPoke's battle roles, in the order of its role scores. */
+export const ROLES = ["lead", "closer", "switch", "charger", "attacker"] as const;
+export type Role = (typeof ROLES)[number];
+
 export type Tier = "S" | "A" | "B" | "C" | "D";
 
 export interface FastMove {
@@ -28,6 +32,7 @@ export type LeagueRanking =
       /** Subset of `moves` that ordinary TMs cannot teach. */
       exclusiveMoves: string[];
       fastMove?: FastMove;
+      roleRanks?: Record<Role, number>;
       needsXL: boolean;
     }
   | { status: "unranked" | "ineligible" | "unreleased" | "missing" };
@@ -97,6 +102,8 @@ export interface RankingEntry {
   /** Move identifiers, fast move first. */
   moves: string[];
   exclusive?: string[];
+  /** Rank in each role, in the order of ROLES. */
+  roles?: number[];
   xl?: true;
 }
 

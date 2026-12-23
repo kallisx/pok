@@ -36,7 +36,7 @@ export function createJunkPanel(searchText: string): HTMLElement {
 
   const warning = document.createElement("p");
   warning.textContent =
-    "Transfers cannot be undone, so look through the results first. Junk means no known use in Great, Ultra, or Master League, Little Cup, or raids. It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.";
+    "Transfers cannot be undone, so look through the results first. Junk means no known use in Great, Ultra, or Master League (not even in a single battle role), Little Cup, or raids. It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.";
 
   panel.append(heading, intro, text, actions, warning);
   return panel;
