@@ -1161,7 +1161,17 @@ Do not create the public repository or publish anything without the owner's appr
 
 Ideas that are not scheduled yet.
 
-The backlog is empty.
+Choose which columns to show
+
+Goal: let the user hide leagues or raids that are not a priority, for example Master League, so that the table shows only what matters to them.
+
+Rules to consider:
+
+Offer a switch for each result column: Great, Ultra, Master, and Raids. All are on by default, and at least one stays on.
+Remember the choice in the browser, so it does not have to be made on every visit.
+Hide the same results in the row details, the search answer, the IV evaluator, and the sort and filter choices.
+Little Cup has no column. It only protects its top 100 from the junk list, so its switch would turn that protection off.
+Decide whether a hidden league also stops protecting Pokémon in the junk list. This makes the list longer and transfers cannot be undone, so it should be a separate, clearly worded choice that is off by default.
 
 Final Project Vision
 
