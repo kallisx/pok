@@ -3,6 +3,19 @@ export type League = (typeof LEAGUES)[number];
 
 export type Tier = "S" | "A" | "B" | "C" | "D";
 
+export interface FastMove {
+  name: string;
+  type: string;
+  /** Trainer Battle power, which differs from the raid power. */
+  power: number;
+}
+
+export interface BaseStats {
+  atk: number;
+  def: number;
+  hp: number;
+}
+
 /** Only a ranked Pokémon has a rank and tier, so missing data can never show as D. */
 export type LeagueRanking =
   | {
@@ -14,6 +27,7 @@ export type LeagueRanking =
       moves: string[];
       /** Subset of `moves` that ordinary TMs cannot teach. */
       exclusiveMoves: string[];
+      fastMove?: FastMove;
       needsXL: boolean;
     }
   | { status: "unranked" | "ineligible" | "unreleased" | "missing" };
@@ -45,6 +59,8 @@ export interface PokemonMember {
   speciesId: string;
   name: string;
   dex: number;
+  stats: BaseStats;
+  types: string[];
   evolvesFrom?: string;
   /**
    * Regional form of a regular parent, for example Alolan Marowak from Cubone.
@@ -86,6 +102,7 @@ export interface RankingEntry {
 
 export interface RankingsFile {
   moveNames: Record<string, string>;
+  fastMoves: Record<string, Pick<FastMove, "type" | "power">>;
   /** Entries are in rank order: index 0 is rank 1. */
   leagues: Record<League, RankingEntry[]>;
   ineligible: Record<League, string[]>;

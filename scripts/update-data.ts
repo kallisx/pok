@@ -116,6 +116,7 @@ async function main(): Promise<void> {
 
   const rankingsJson = `{
 "moveNames": ${JSON.stringify(rankings.moveNames)},
+"fastMoves": ${JSON.stringify(rankings.fastMoves)},
 "ineligible": ${JSON.stringify(rankings.ineligible)},
 "leagues": {
 "great": ${toLines(rankings.leagues.great)},

@@ -37,6 +37,8 @@ function member(
     speciesId,
     name: speciesId,
     dex,
+    stats: { atk: 100, def: 100, hp: 100 },
+    types: ["normal"],
     shadow: false,
     released: true,
     leagues: { great, ultra: unranked, master: { status: "ineligible" } },
@@ -126,7 +128,7 @@ describe("raid rating", () => {
       released: true,
       ...extra,
     }) satisfies SourcePokemon;
-  const names = { pokemon: [], greatLeagueIneligible: [], moves: [{ moveId: "BLAST", name: "Blast" }] };
+  const names = { pokemon: [], greatLeagueIneligible: [], moves: [{ moveId: "BLAST", name: "Blast", type: "fire", power: 100, energyGain: 0 }] };
 
   it("ranks by strength, with Shadows placed on the normal ranking", () => {
     const ratings = rateRaids(

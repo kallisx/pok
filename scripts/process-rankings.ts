@@ -40,6 +40,8 @@ export function buildPokemon(gameMaster: GameMaster): PokemonMember[] {
         speciesId: source.speciesId,
         name: source.speciesName,
         dex: source.dex,
+        stats: source.baseStats,
+        types: source.types.filter((type) => type !== "none"),
         ...(source.family?.parent && { evolvesFrom: source.family.parent }),
         ...(form && { form }),
         shadow: source.tags?.includes("shadow") ?? false,
@@ -81,6 +83,11 @@ export function buildRankings(
       gameMaster.moves
         .filter((move) => usedMoves.has(move.moveId))
         .map((move) => [move.moveId, move.name]),
+    ),
+    fastMoves: Object.fromEntries(
+      gameMaster.moves
+        .filter((move) => usedMoves.has(move.moveId) && move.energyGain > 0)
+        .map(({ moveId, type, power }) => [moveId, { type, power }]),
     ),
     leagues,
     ineligible: {

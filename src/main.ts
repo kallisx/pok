@@ -1,4 +1,5 @@
 import "./styles.css";
+import { createIvEvaluator } from "./components/iv-evaluator.ts";
 import { createJunkPanel } from "./components/junk-panel.ts";
 import { createPokemonTable } from "./components/pokemon-table.ts";
 import { createSearchControls } from "./components/search-controls.ts";
@@ -37,7 +38,9 @@ try {
 
   const table = createPokemonTable();
   const junkPanel = createJunkPanel(junkSearchText(lines));
+  const ivEvaluator = createIvEvaluator(lines);
   const update = (options: ViewOptions) => {
+    ivEvaluator.setQuery(options.query);
     const selected = selectLines(lines, options);
     table.show(selected, options);
     summary.replaceChildren(
@@ -51,6 +54,7 @@ try {
   };
 
   getElement("controls").replaceChildren(createSearchControls(update));
+  getElement("iv").replaceChildren(ivEvaluator.element);
   pokedex.replaceChildren(table.element);
   update(DEFAULT_OPTIONS);
 } catch (error) {

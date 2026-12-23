@@ -666,9 +666,9 @@ Preserve the three league columns where practical.
 Allow long evolution names to wrap or use a shortened line label.
 Keep tier cells large enough to tap.
 Avoid unnecessary horizontal scrolling.
-9. Future Feature: IV Rank Evaluator
+9. IV Evaluator
 
-Priority: Post-MVP (Phase 7)
+Priority: High (Phase 7)
 
 Use case
 
@@ -693,8 +693,8 @@ HP: 15
 Illustrative output:
 
 League	Species tier	IV rank
-Great	A	#18 / 4096
-Ultra	A	#112 / 4096
+Great	A	#18 / 4096, 98.9% of the best
+Ultra	A	#112 / 4096, 98.0% of the best
 Calculation
 
 There are:
@@ -710,7 +710,8 @@ Calculate Pokémon stats at available levels.
 Determine the highest permitted level under the league CP cap.
 Calculate the resulting stat product.
 Sort all combinations by stat product.
-Determine the entered IV combination's rank.
+Determine the entered IV combination's rank. Equal stat products share a rank.
+Express its stat product as a percentage of the best one.
 
 The calculation must account for:
 
@@ -722,13 +723,38 @@ Best Buddy assumptions
 CP and HP rounding rules
 Ranking ties
 Pokémon that cannot approach the league CP cap
+Verdict
+
+The percentage decides the verdict, because ranks exaggerate small differences. Rank 1000 is often within 4% of the best.
+
+Excellent: 98% or more
+Good: 96% or more
+Fair: 94% or more
+Weak: below 94%
+
+These limits are our own choice and may be tuned.
+
+Fast move damage
+
+Stat product ignores actual matchups. Therefore the evaluator also compares the entered IVs with the best IVs against the 50 highest-ranked Pokémon in the league, and lists where a fast move deals or takes more or less damage.
+
+Use PvPoke's damage formula and the recommended fast move of each Pokémon.
+Opponents have their best IVs by stat product, at level 50 or below.
+Damage changes do not prove that a matchup is won or lost. The page must say so.
+Full battle simulation is out of scope for now. No published simulation results per IV combination were found, so PvPoke's battle engine (MIT) would have to be adapted.
+
+Level cap
+
+The user can choose 40 (no XL Candy), 50 (default), or 51 (Best Buddy).
+With level 40, warn when the species tier assumes XL Candy.
+
 Implementation decision
 
 Calculate IV rankings client-side.
 
 Do not scrape IV rankings from external websites.
 
-The application should eventually evaluate the same IV combination across all evolutions automatically.
+The application evaluates the same IV combination for the Pokémon and everything it can evolve into.
 
 Important distinction
 
@@ -953,7 +979,8 @@ Tasks:
 Implement Pokémon stat calculations.
 Implement CP calculations.
 Calculate all 4,096 IV combinations.
-Rank by stat product.
+Rank by stat product, and show the percentage of the best and a plain verdict.
+Compare fast move damage against the top Pokémon of the league.
 Support multiple leagues.
 Support different level caps.
 Evaluate IVs across evolutions.
@@ -1129,11 +1156,23 @@ Rules to consider:
 
 Calculate each form separately, because regional and alternate forms can have different base stats. A Shadow variant has the same best IVs as its normal form.
 Use the same calculation as the IV evaluator in Phase 7. This can be built first, as a step towards it.
-The game master provides base stats, but the importer does not store them yet.
+The IV evaluator already shows the best IVs after the user enters any IVs. This item would show them directly in the details.
 Do not present the defaultIVs values in the game master as the best IVs. They are the typical values PvPoke uses for its simulations.
 State the level cap used (40, 50, or 51 with Best Buddy), because it can change the result.
 In Master League the best IVs are 15/15/15, because there is no CP limit.
 Some IVs may be unobtainable, for example because raids, trades, and purification set minimum values.
+
+Raid rating in the main and junk views
+
+Goal: show raid usefulness next to the league tiers, without opening the details.
+
+Rules to consider:
+
+Show the best raid role in the line: type, rank, and which member has it.
+Add it to both the main view and the junk view. Junk Pokémon are never raid-worthy, so there it would show how weak they are.
+Ratings are currently stored only for raid-worthy Pokémon. The junk view needs them for every Pokémon.
+Keep four result columns readable on a phone.
+Consider sorting and filtering by raid rating.
 
 Final Project Vision
 
@@ -1141,6 +1180,6 @@ The finished application should function as a PvP-focused Pokédex.
 
 A player can browse every Pokémon evolution line, immediately recognize promising PvP candidates through color-coded tiers, inspect individual evolutions, and identify the best league for each Pokémon.
 
-Later, the same interface will allow players to enter their Pokémon's IVs and determine whether their particular specimen is worth investing in.
+The same interface allows players to enter their Pokémon's IVs and determine whether their particular specimen is worth investing in.
 
 The primary goal is not to recreate PvPoke. It is to turn PvPoke's detailed simulation results into a faster, simpler, evolution-aware Pokémon investment decision tool.

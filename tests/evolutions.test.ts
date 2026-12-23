@@ -92,6 +92,8 @@ describe("evolution overrides", () => {
   const member = (speciesId: string, extra: Partial<PokemonMember> = {}): PokemonMember => ({
     speciesId,
     name: speciesId,
+    stats: { atk: 100, def: 100, hp: 100 },
+    types: ["normal"],
     dex: 1,
     shadow: speciesId.endsWith("_shadow"),
     released: true,
@@ -155,7 +157,7 @@ describe("evolution overrides", () => {
 
 describe("best member", () => {
   const make = (speciesId: string, great: LeagueRanking, shadow = false) =>
-    withLeagues({ speciesId, name: speciesId, dex: 1, shadow, released: true }, great);
+    withLeagues({ speciesId, name: speciesId, dex: 1, stats: { atk: 100, def: 100, hp: 100 }, types: ["normal"], shadow, released: true }, great);
   const line = (...members: PokemonPvPData[]): EvolutionLine => ({ dex: 1, lineId: "x", members });
 
   const mixed = line(make("low", ranked(90)), make("high", ranked(20)), make("dark", ranked(5), true));

@@ -28,6 +28,8 @@ export function combineData(pokemon: PokemonMember[], file: RankingsFile): Pokem
         return { status: ineligible.has(member.speciesId) ? "ineligible" : "unranked" };
       }
       const entry = entries[rank - 1]!;
+      const fastId = entry.moves[0];
+      const fast = fastId === undefined ? undefined : file.fastMoves[fastId];
       return {
         status: "ranked",
         rank,
@@ -35,6 +37,7 @@ export function combineData(pokemon: PokemonMember[], file: RankingsFile): Pokem
         tier: tierForRank(league, rank),
         moves: entry.moves.map(moveName),
         exclusiveMoves: (entry.exclusive ?? []).map(moveName),
+        ...(fast && { fastMove: { name: moveName(fastId!), ...fast } }),
         needsXL: entry.xl ?? false,
       };
     };

@@ -38,11 +38,11 @@ const gameMaster: GameMaster = {
     source(317, "swalotm", { tags: ["duplicate"] }),
   ],
   moves: [
-    { moveId: "MUD_SHOT", name: "Mud Shot" },
-    { moveId: "EARTHQUAKE", name: "Earthquake" },
-    { moveId: "HYDRO_CANNON", name: "Hydro Cannon" },
-    { moveId: "RETURN", name: "Return" },
-    { moveId: "SPLASH", name: "Splash" },
+    { moveId: "MUD_SHOT", name: "Mud Shot", type: "ground", power: 3, energyGain: 9 },
+    { moveId: "EARTHQUAKE", name: "Earthquake", type: "ground", power: 3, energyGain: 0 },
+    { moveId: "HYDRO_CANNON", name: "Hydro Cannon", type: "ground", power: 3, energyGain: 0 },
+    { moveId: "RETURN", name: "Return", type: "ground", power: 3, energyGain: 0 },
+    { moveId: "SPLASH", name: "Splash", type: "ground", power: 3, energyGain: 0 },
   ],
   greatLeagueIneligible: ["mewtwo", "zacian"],
 };
@@ -96,6 +96,7 @@ describe("importing PvPoke data", () => {
       score: 89.2,
       tier: "S",
       moves: ["Mud Shot", "Hydro Cannon", "Earthquake"],
+      fastMove: { name: "Mud Shot", type: "ground", power: 3 },
       exclusiveMoves: ["Hydro Cannon"],
       needsXL: false,
     });
@@ -106,6 +107,7 @@ describe("importing PvPoke data", () => {
     expect(leaguesOf("marowak_alolan_shadow").great).toMatchObject({
       rank: 2,
       moves: ["Mud Shot", "Return"],
+      fastMove: { name: "Mud Shot", type: "ground", power: 3 },
       exclusiveMoves: ["Return"],
     });
   });
@@ -150,6 +152,7 @@ describe("validation", () => {
   it("rejects a drop of more than 10% in ranked Pokémon", () => {
     const withCount = (count: number): RankingsFile => ({
       moveNames: {},
+      fastMoves: {},
       ineligible: { great: [], ultra: [], master: [] },
       leagues: {
         great: Array.from({ length: count }, (_, i) => ({ id: String(i), score: 50, moves: [] })),

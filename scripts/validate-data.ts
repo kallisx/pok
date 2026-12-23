@@ -52,6 +52,11 @@ export function validateSource(
     gameMaster.pokemon.filter(isSupported).map((pokemon) => [pokemon.speciesId, pokemon]),
   );
   const moveIds = new Set(gameMaster.moves.map((move) => move.moveId));
+  for (const move of gameMaster.moves) {
+    if (!move.type || !Number.isFinite(move.power) || !Number.isFinite(move.energyGain)) {
+      errors.push(`game master: incomplete move ${move.moveId}`);
+    }
+  }
 
   for (const league of LEAGUES) {
     const entries = rankings[league];

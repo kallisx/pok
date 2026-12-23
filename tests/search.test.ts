@@ -32,6 +32,8 @@ function pokemon(dex: number, name: string, ranks: Ranks, evolvesFrom?: string):
     speciesId: name,
     name,
     dex,
+    stats: { atk: 100, def: 100, hp: 100 },
+    types: ["normal"],
     shadow: name.includes("(Shadow)"),
     released: true,
     ...(evolvesFrom && { evolvesFrom }),

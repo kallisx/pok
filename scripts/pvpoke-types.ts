@@ -19,7 +19,7 @@ export interface SourcePokemon {
 
 export interface GameMaster {
   pokemon: SourcePokemon[];
-  moves: { moveId: string; name: string }[];
+  moves: { moveId: string; name: string; type: string; power: number; energyGain: number }[];
   greatLeagueIneligible: string[];
 }
 
