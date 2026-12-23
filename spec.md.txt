@@ -736,6 +736,8 @@ Weak: below 94%
 
 These limits are our own choice and may be tuned.
 
+Best use: recommend the league and evolution with the best species tier, then the best IVs. Leagues where the IVs are Weak come last, and D-tier is never recommended.
+
 Fast move damage
 
 Stat product ignores actual matchups. Therefore the evaluator also compares the entered IVs with the best IVs against the 50 highest-ranked Pokémon in the league, and lists where a fast move deals or takes more or less damage.

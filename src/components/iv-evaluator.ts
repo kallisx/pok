@@ -66,10 +66,10 @@ function describeBestUse(use: BestUse | undefined, evaluations: MemberEvaluation
   }
   const { member, league, ranking, iv } = use;
   const where = `${member.name} in ${LEAGUE_NAMES[league]} League`;
-  const verdict = verdictFor(iv.percent).toLowerCase();
-  return iv.percent >= 96
-    ? `Best use: ${where}. ${ranking.tier}-tier Pokémon, ${verdict} IVs.`
-    : `Best use: ${where}. ${ranking.tier}-tier Pokémon, but only ${verdict} IVs, so a better one is worth looking for.`;
+  const verdict = verdictFor(iv.percent);
+  return verdict === "Weak"
+    ? `Best use: ${where}. ${ranking.tier}-tier Pokémon, but weak IVs, so a better one is worth looking for.`
+    : `Best use: ${where}. ${ranking.tier}-tier Pokémon, ${verdict.toLowerCase()} IVs.`;
 }
 
 function createDamageChanges(changes: DamageChanges): HTMLElement {

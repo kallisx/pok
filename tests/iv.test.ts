@@ -79,6 +79,21 @@ describe("evaluation", () => {
     expect(findBestUse(evaluations, 50)).toMatchObject({ iv: { rank: expect.any(Number) } });
   });
 
+  it("lets a better tier outweigh slightly lower IVs, but not weak ones", () => {
+    const [evaluation] = evaluateIvs(find("swampert"), ivs, 50);
+    const use = (great: number, master: number) => {
+      const leagues = evaluation!.leagues.map((entry) => ({
+        ...entry,
+        ranking: { ...entry.ranking, tier: entry.league === "great" ? "A" : "C" } as typeof entry.ranking,
+        iv: { ...entry.iv!, percent: entry.league === "great" ? great : entry.league === "master" ? master : 90 },
+      }));
+      return findBestUse([{ ...evaluation!, leagues }], 50)?.league;
+    };
+    expect(use(95.7, 100)).toBe("great");
+    expect(use(93.9, 100)).toBe("master");
+    expect(use(93, 91)).toBe("great");
+  });
+
   it("recommends nothing when every league is D or unranked", () => {
     expect(findBestUse(evaluateIvs(find("luvdisc"), ivs, 50), 50)).toBeUndefined();
   });

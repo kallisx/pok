@@ -87,14 +87,14 @@ export function evaluateIvs(
 }
 
 /**
- * The most useful league and evolution above D tier. Good IVs come before a
- * better tier, because weak IVs waste a good species.
+ * The most useful league and evolution above D tier. A better tier outweighs a
+ * small IV shortfall, but leagues where the IVs are weak come last.
  */
 export function findBestUse(
   evaluations: MemberEvaluation[],
   maxLevel: number,
 ): BestUse | undefined {
-  const isWeak = (use: BestUse) => (use.iv.percent < 96 ? 1 : 0);
+  const isWeak = (use: BestUse) => (verdictFor(use.iv.percent) === "Weak" ? 1 : 0);
   return evaluations
     .flatMap(({ member, leagues }) =>
       leagues.flatMap(({ league, ranking, iv }) =>
