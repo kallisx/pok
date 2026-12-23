@@ -1,15 +1,16 @@
 import type { EvolutionLine, League, PokemonPvPData, Tier } from "../types/pokemon.ts";
 import { LEAGUES } from "../types/pokemon.ts";
-import { junkMembers } from "./junk.ts";
+import { junkPart } from "./junk.ts";
 import { findBestMember } from "./line-ranking.ts";
+import { compareRaids, findBestRaider, raidTier } from "./raids.ts";
 
 export interface ViewOptions {
   query: string;
   show: "all" | "junk";
-  league: League | "any";
+  league: League | "any" | "raid";
   minTier: Tier | "any";
   includeShadow: boolean;
-  sort: League | "dex";
+  sort: League | "dex" | "raid";
 }
 
 const TIER_ORDER: Tier[] = ["S", "A", "B", "C", "D"];
@@ -37,6 +38,10 @@ export function matchesQuery(member: PokemonPvPData, query: string): boolean {
 function meetsTier(line: EvolutionLine, options: ViewOptions): boolean {
   if (options.minTier === "any") return true;
   const limit = TIER_ORDER.indexOf(options.minTier);
+  if (options.league === "raid") {
+    const best = findBestRaider(line, options.includeShadow);
+    return best !== undefined && TIER_ORDER.indexOf(raidTier(best.raid)) <= limit;
+  }
   const leagues = options.league === "any" ? LEAGUES : [options.league];
   return leagues.some((league) => {
     const best = findBestMember(line, league, options.includeShadow);
@@ -46,19 +51,26 @@ function meetsTier(line: EvolutionLine, options: ViewOptions): boolean {
 
 /** Expects lines in Pokédex order and returns the ones to show, in display order. */
 export function selectLines(lines: EvolutionLine[], options: ViewOptions): EvolutionLine[] {
-  const selected = lines.filter((line) => {
-    // The junk view has its own rule, so the minimum tier does not apply there.
-    const candidates =
-      options.show === "junk" ? junkMembers(line, options.includeShadow) : line.members;
-    return (
-      candidates.some((member) => matchesQuery(member, options.query)) &&
-      (options.show === "junk" || meetsTier(line, options))
-    );
-  });
-
   const { sort, includeShadow } = options;
+  const isJunkView = options.show === "junk";
+  // What the row stands for: the whole line, or only its junk.
+  const shown = new Map(
+    lines.map((line) => [line, isJunkView ? junkPart(line, includeShadow) : line]),
+  );
+  const selected = lines.filter(
+    (line) =>
+      shown.get(line)!.members.some((member) => matchesQuery(member, options.query)) &&
+      // The junk view has its own rule, so the minimum tier does not apply there.
+      (isJunkView || meetsTier(line, options)),
+  );
+
   if (sort === "dex") return selected;
+  if (sort === "raid") {
+    const unrated = { rank: Number.MAX_SAFE_INTEGER, score: 0 };
+    const raidOf = (line: EvolutionLine) => findBestRaider(shown.get(line)!, includeShadow)?.raid ?? unrated;
+    return selected.sort((a, b) => compareRaids(raidOf(a), raidOf(b)));
+  }
   const rankOf = (line: EvolutionLine) =>
-    findBestMember(line, sort, includeShadow)?.ranking.rank ?? Number.MAX_SAFE_INTEGER;
+    findBestMember(shown.get(line)!, sort, includeShadow)?.ranking.rank ?? Number.MAX_SAFE_INTEGER;
   return selected.sort((a, b) => rankOf(a) - rankOf(b));
 }

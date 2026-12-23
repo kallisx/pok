@@ -16,6 +16,7 @@ import {
   OPPONENT_COUNT,
   type DamageChanges,
 } from "../logic/matchups.ts";
+import { isRaidWorthy } from "../logic/raids.ts";
 import type { BaseStats, EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
 import { LEAGUE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
@@ -60,7 +61,7 @@ const formatPercent = (percent: number) => `${(Math.floor(percent * 10) / 10).to
 
 function describeBestUse(use: BestUse | undefined, evaluations: MemberEvaluation[]): string {
   if (!use) {
-    const raider = evaluations.find(({ member }) => member.raid)?.member;
+    const raider = evaluations.find(({ member }) => isRaidWorthy(member))?.member;
     const raidNote = raider ? ` ${raider.name} is useful in raids, where high Attack is better.` : "";
     return `Not recommended for PvP in any league, whatever the IVs.${raidNote}`;
   }

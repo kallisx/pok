@@ -2,6 +2,7 @@
 // untouched unless every check passes.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isRaidWorthy } from "../src/logic/raids.ts";
 import type { MetadataFile, RankingsFile } from "../src/types/pokemon.ts";
 import { buildLines, correctEvolutions, type EvolutionOverrides } from "./build-evolutions.ts";
 import { addKeepInfo, type KeepOverride } from "./build-keep.ts";
@@ -134,7 +135,7 @@ async function main(): Promise<void> {
 
   console.log(`PvPoke ${commit.sha.slice(0, 7)} (${metadata.sourceDate})`);
   console.log(
-    `${pokemon.length} Pokémon in ${lines.length} lines; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}; raid-worthy: ${raids.size}`,
+    `${pokemon.length} Pokémon in ${lines.length} lines; ranked: great ${great.length}, ultra ${ultra.length}, master ${master.length}; raid-worthy: ${pokemon.filter(isRaidWorthy).length}`,
   );
 }
 

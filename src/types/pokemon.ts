@@ -32,7 +32,7 @@ export type LeagueRanking =
     }
   | { status: "unranked" | "ineligible" | "unreleased" | "missing" };
 
-/** A top attacker of one type in raids. Only stored for raid-worthy Pokémon. */
+/** The best raid role of a Pokémon, as an attacker of one type. */
 export interface RaidRating {
   type: string;
   /** Position among normal Pokémon of this attack type. */

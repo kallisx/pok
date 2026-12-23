@@ -8,6 +8,7 @@ const COLUMNS = [
   { label: "Great", className: "league" },
   { label: "Ultra", className: "league" },
   { label: "Master", className: "league" },
+  { label: "Raids", className: "league" },
 ];
 
 export interface PokemonTable {
@@ -20,7 +21,7 @@ export function createPokemonTable(): PokemonTable {
 
   const caption = table.createCaption();
   caption.className = "visually-hidden";
-  caption.textContent = "Best PvP tier in each evolution line by league";
+  caption.textContent = "Best PvP tier by league and best raid tier in each evolution line";
 
   const headerRow = table.createTHead().insertRow();
   for (const { label, className } of COLUMNS) {

@@ -1,4 +1,5 @@
 import type { Advice, Recommendation } from "../logic/advice.ts";
+import { isRaidWorthy } from "../logic/raids.ts";
 import { LEAGUE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -31,7 +32,7 @@ function createNotRecommended(advice: Advice[]): HTMLElement {
   const names = document.createElement("p");
   names.className = "recommendation";
   names.textContent = advice
-    .map(({ member }) => (member.raid ? `${member.name} (useful in raids)` : member.name))
+    .map(({ member }) => (isRaidWorthy(member) ? `${member.name} (useful in raids)` : member.name))
     .join(", ");
   section.append(heading, names);
   return section;

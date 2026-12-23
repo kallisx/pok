@@ -1,4 +1,10 @@
-import type { LeagueRanking } from "../types/pokemon.ts";
+import { raidTier } from "../logic/raids.ts";
+import type { LeagueRanking, PokemonPvPData, Tier } from "../types/pokemon.ts";
+
+/** The parts of a league ranking that the badge shows. Raid ratings use them too. */
+type BadgeContent =
+  | { status: "ranked"; tier: Tier; exclusiveMoves: string[] }
+  | Exclude<LeagueRanking, { status: "ranked" }>;
 
 const STATUS_LABELS = {
   unranked: "Not ranked",
@@ -21,7 +27,7 @@ function decoration(text: string): HTMLElement {
   return span;
 }
 
-export function createTierBadge(ranking: LeagueRanking): HTMLElement {
+export function createTierBadge(ranking: BadgeContent): HTMLElement {
   const badge = document.createElement("span");
   badge.className = "tier";
 
@@ -40,4 +46,11 @@ export function createTierBadge(ranking: LeagueRanking): HTMLElement {
     badge.append(decoration(" ★"), hiddenText(`, ${label}`));
   }
   return badge;
+}
+
+export function createRaidBadge(member: PokemonPvPData | undefined): HTMLElement {
+  const raid = member?.raid;
+  if (!raid) return createTierBadge({ status: "unranked" });
+  const { exclusiveMoves } = raid;
+  return createTierBadge({ status: "ranked", tier: raidTier(raid), exclusiveMoves });
 }

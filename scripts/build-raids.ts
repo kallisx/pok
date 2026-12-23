@@ -3,6 +3,7 @@
 // formula and ranks by ER = (DPS^3 x TDO)^(1/4), which rewards damage first and
 // survival second. Assumes level 40, 15/15/15 IVs, best moveset, no weather, and
 // a boss weak to the charged move's type.
+import { compareRaids } from "../src/logic/raids.ts";
 import type { RaidRating } from "../src/types/pokemon.ts";
 import type { GameMaster, SourcePokemon } from "./pvpoke-types.ts";
 
@@ -36,10 +37,6 @@ const SHADOW_ATTACK = 1.2;
 const SHADOW_DEFENSE = 1 / 1.2;
 const SAME_TYPE = 1.2;
 const SUPER_EFFECTIVE = 1.6;
-
-/** Raid-worthy: this rank or better for some type, or this close to the type's best. */
-export const RAID_MAX_RANK = 20;
-export const RAID_MIN_SCORE = 75;
 
 /** PvPoke's names for moves that the game file spells differently. */
 const MOVE_ALIASES: Record<string, string> = { FUTURE_SIGHT: "FUTURESIGHT" };
@@ -142,7 +139,7 @@ function bestPerType(pokemon: SourcePokemon, moves: Map<string, RaidMove>): Atta
   return [...best.values()];
 }
 
-/** Returns the best raid role of every raid-worthy Pokémon. Megas must be excluded first. */
+/** Returns the best raid role of every Pokémon that has one. Megas must be excluded first. */
 export function rateRaids(
   pokemon: SourcePokemon[],
   gameMaster: GameMaster,
@@ -163,11 +160,8 @@ export function rateRaids(
     for (const attacker of attackers) {
       const rank = 1 + normal.filter((strength) => strength > attacker.strength).length;
       const score = Math.round((attacker.strength / top) * 100);
-      if (rank > RAID_MAX_RANK && score < RAID_MIN_SCORE) continue;
       const current = ratings.get(attacker.id);
-      if (current && (current.rank < rank || (current.rank === rank && current.score >= score))) {
-        continue;
-      }
+      if (current && compareRaids(current, { rank, score }) <= 0) continue;
       const source = byId.get(attacker.id)!;
       const special = [...(source.eliteMoves ?? []), ...(source.legacyMoves ?? [])];
       ratings.set(attacker.id, {

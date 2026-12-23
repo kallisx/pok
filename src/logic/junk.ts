@@ -1,5 +1,6 @@
 import { LEAGUES, type EvolutionLine, type PokemonPvPData } from "../types/pokemon.ts";
 import { reachableMembers } from "./line-ranking.ts";
+import { isRaidWorthy } from "./raids.ts";
 
 /** Tags that keep individually valuable Pokémon out of the search text. */
 const SEARCH_EXCLUSIONS = [
@@ -25,7 +26,7 @@ const SEARCH_EXCLUSIONS = [
 export function isJunk(line: EvolutionLine, member: PokemonPvPData): boolean {
   return reachableMembers(line, member).every(
     (candidate) =>
-      !candidate.raid &&
+      !isRaidWorthy(candidate) &&
       !candidate.keep?.length &&
       LEAGUES.every((league) => {
         const ranking = candidate.leagues[league];
@@ -39,6 +40,11 @@ export function junkMembers(line: EvolutionLine, includeShadow: boolean): Pokemo
   return line.members.filter(
     (member) => (includeShadow || !member.shadow) && isJunk(line, member),
   );
+}
+
+/** The line reduced to its junk, so that a useful relative does not hide how weak it is. */
+export function junkPart(line: EvolutionLine, includeShadow: boolean): EvolutionLine {
+  return { ...line, members: junkMembers(line, includeShadow) };
 }
 
 /** [1, 2, 3, 7] becomes "1-3,7". */

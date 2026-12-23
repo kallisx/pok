@@ -204,6 +204,8 @@ PvPoke performance score
 Recommended moveset, with exclusive moves marked
 XL Candy indicator
 Cost of the second charged move
+Best IVs: the combination with the highest stat product, with its level and CP, at a maximum level of 50. Do not use PvPoke's defaultIVs for this, because they are typical values rather than the best ones. Some combinations may be impossible to get.
+Raid role: tier, type, rank, moves, and the percentage of the best attacker.
 Business rules
 Evolution stages are evaluated independently.
 Row tiers are derived from individual results.
@@ -341,6 +343,18 @@ Raid rating
 No published raid ranking with a clear reuse license was found on 2026-12-22. DialgaDex is GPL-3.0 and its data has no license. Dittobase and Pokebattler state no reuse license. Therefore ratings are calculated from raw game data (github.com/alexelgt/game_masters) with the community's comprehensive DPS formula, ranked by ER = (DPS³ × TDO)^(1/4).
 Assumptions: level 40, 15/15/15 IVs, best moveset including exclusive moves, no weather, boss weak to the charged move's type.
 A Pokémon is raid-worthy when it is among the 20 best normal attackers of any type, or reaches 75% of the best one.
+
+Raid tiers, by rank among attackers of the same type. Shadow Pokémon are placed on the ranking of normal ones.
+
+S: 1–3
+A: 4–7
+B: 8–12
+C: 13–20, or at least 75% of the best attacker
+D: everything else
+
+The limits are our own choice and are kept in src/config/tier-cutoffs.ts. The main and junk views show the best raid role of the evolution line in a fourth column. The list can be sorted and filtered by it.
+In the junk view, all columns rate only the junk Pokémon of the line, so a useful relative does not hide how weak they are.
+
 The results were compared with Dittobase's list of 19 December 2026. The first seven Fighting attackers matched in the same order.
 
 Search text
@@ -1147,36 +1161,7 @@ Do not create the public repository or publish anything without the owner's appr
 
 Ideas that are not scheduled yet.
 
-Best IVs per Pokémon form
-
-Goal: show the best IV combination for each Pokémon form in each league, so the player knows what to look for.
-
-Show in the expanded details, for Great, Ultra, and Master League:
-
-The best Attack, Defense, and HP IVs (rank 1 by stat product).
-The level and CP that combination reaches.
-
-Rules to consider:
-
-Calculate each form separately, because regional and alternate forms can have different base stats. A Shadow variant has the same best IVs as its normal form.
-Use the same calculation as the IV evaluator in Phase 7. This can be built first, as a step towards it.
-The IV evaluator already shows the best IVs after the user enters any IVs. This item would show them directly in the details.
-Do not present the defaultIVs values in the game master as the best IVs. They are the typical values PvPoke uses for its simulations.
-State the level cap used (40, 50, or 51 with Best Buddy), because it can change the result.
-In Master League the best IVs are 15/15/15, because there is no CP limit.
-Some IVs may be unobtainable, for example because raids, trades, and purification set minimum values.
-
-Raid rating in the main and junk views
-
-Goal: show raid usefulness next to the league tiers, without opening the details.
-
-Rules to consider:
-
-Show the best raid role in the line: type, rank, and which member has it.
-Add it to both the main view and the junk view. Junk Pokémon are never raid-worthy, so there it would show how weak they are.
-Ratings are currently stored only for raid-worthy Pokémon. The junk view needs them for every Pokémon.
-Keep four result columns readable on a phone.
-Consider sorting and filtering by raid rating.
+The backlog is empty.
 
 Final Project Vision
 

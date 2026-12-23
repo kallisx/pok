@@ -1,9 +1,46 @@
-import { junkMembers } from "../logic/junk.ts";
+import { junkPart } from "../logic/junk.ts";
 import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
+import { findBestRaider } from "../logic/raids.ts";
 import { lineLabel } from "../logic/line-label.ts";
-import { LEAGUES, type EvolutionLine, type League } from "../types/pokemon.ts";
+import {
+  LEAGUES,
+  type EvolutionLine,
+  type League,
+  type PokemonPvPData,
+} from "../types/pokemon.ts";
 import { createMemberDetails } from "./member-details.ts";
-import { createTierBadge } from "./tier-badge.ts";
+import { typeName } from "./member-details.ts";
+import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
+
+/** Names the member behind a badge, for example "Swampert #72". */
+function createCaption(member: PokemonPvPData, result: string): HTMLElement {
+  const name = document.createElement("span");
+  name.className = "best-name";
+  name.textContent = `${member.name} `;
+  const caption = document.createElement("span");
+  caption.className = "rank";
+  caption.append(name);
+  if (member.shadow) {
+    // Narrow screens hide the name, which already says "(Shadow)".
+    const mark = document.createElement("span");
+    mark.className = "shadow-mark";
+    mark.textContent = "Shadow ";
+    caption.append(mark);
+  }
+  caption.append(result);
+  return caption;
+}
+
+function createRaidCell(line: EvolutionLine, includeShadow: boolean): HTMLTableCellElement {
+  const cell = document.createElement("td");
+  cell.className = "league";
+  const best = findBestRaider(line, includeShadow);
+  cell.append(createRaidBadge(best?.member));
+  if (best) {
+    cell.append(createCaption(best.member, `#${best.raid.rank} ${typeName(best.raid.type)}`));
+  }
+  return cell;
+}
 
 function createLeagueCell(
   line: EvolutionLine,
@@ -15,23 +52,7 @@ function createLeagueCell(
 
   const best = findBestMember(line, league, includeShadow);
   cell.append(createTierBadge(best?.ranking ?? fallbackRanking(line, league, includeShadow)));
-  if (best) {
-    const name = document.createElement("span");
-    name.className = "best-name";
-    name.textContent = `${best.member.name} `;
-    const caption = document.createElement("span");
-    caption.className = "rank";
-    caption.append(name);
-    if (best.member.shadow) {
-      // Narrow screens hide the name, which already says "(Shadow)".
-      const mark = document.createElement("span");
-      mark.className = "shadow-mark";
-      mark.textContent = "Shadow ";
-      caption.append(mark);
-    }
-    caption.append(`#${best.ranking.rank}`);
-    cell.append(caption);
-  }
+  if (best) cell.append(createCaption(best.member, `#${best.ranking.rank}`));
   return cell;
 }
 
@@ -41,6 +62,7 @@ export function createPokemonRow(
   includeShadow: boolean,
   markJunk: boolean,
 ): HTMLTableRowElement[] {
+  const shown = markJunk ? junkPart(line, includeShadow) : line;
   const detailsId = `details-${line.lineId}`;
 
   const row = document.createElement("tr");
@@ -63,19 +85,24 @@ export function createPokemonRow(
   if (markJunk) {
     const junk = document.createElement("p");
     junk.className = "junk-members";
-    const names = junkMembers(line, includeShadow).map((member) => member.name);
+    const names = shown.members.map((member) => member.name);
     junk.textContent = `Junk: ${names.join(", ")}`;
     name.append(junk);
   }
 
-  row.append(dex, name, ...LEAGUES.map((league) => createLeagueCell(line, league, includeShadow)));
+  row.append(
+    dex,
+    name,
+    ...LEAGUES.map((league) => createLeagueCell(shown, league, includeShadow)),
+    createRaidCell(shown, includeShadow),
+  );
 
   const detailsRow = document.createElement("tr");
   detailsRow.id = detailsId;
   detailsRow.className = "details";
   detailsRow.hidden = true;
   const detailsCell = detailsRow.insertCell();
-  detailsCell.colSpan = 2 + LEAGUES.length;
+  detailsCell.colSpan = row.cells.length;
 
   // The button covers keyboard and screen readers; its clicks bubble up to here.
   row.addEventListener("click", () => {

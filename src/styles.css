@@ -253,7 +253,7 @@ tbody th {
 
 .results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 0.6rem 1rem;
   margin-top: 0.5rem;
 }
@@ -424,7 +424,11 @@ footer {
   }
 
   .league {
-    width: 3.25rem;
+    width: 3.1rem;
+  }
+
+  .line .rank {
+    font-size: 0.7rem;
   }
 
   .best-name {

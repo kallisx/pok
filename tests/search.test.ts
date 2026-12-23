@@ -163,3 +163,31 @@ describe("direct answers", () => {
     expect(targets("e")).toEqual([]);
   });
 });
+
+describe("raid sorting and filtering", () => {
+  const raider = (dex: number, name: string, rank: number) =>
+    line({
+      ...pokemon(dex, name, []),
+      raid: { type: "rock", rank, score: 60, moves: [], exclusiveMoves: [] },
+    });
+  const family = [farfetchd, raider(1, "Weak", 50), raider(2, "Strong", 1)];
+  const names = (options: Partial<ViewOptions>) =>
+    selectLines(family, { ...defaults, ...options }).map(({ lineId }) => lineId);
+
+  it("sorts by raid rank with unrated lines last", () => {
+    expect(names({ sort: "raid" })).toEqual(["Strong", "Weak", "Farfetch'd"]);
+  });
+
+  it("sorts the junk view by the junk itself, not by useful relatives", () => {
+    const mixed = line(
+      { ...pokemon(3, "Useful", [1]), raid: { type: "rock", rank: 1, score: 100, moves: [], exclusiveMoves: [] } },
+      raider(3, "Relative", 90).members[0]!,
+    );
+    const sorted = selectLines([mixed, ...family], { ...defaults, show: "junk", sort: "raid" });
+    expect(sorted.map(({ lineId }) => lineId)).toEqual(["Weak", "Useful", "Farfetch'd"]);
+  });
+
+  it("applies the minimum tier to raids", () => {
+    expect(names({ league: "raid", minTier: "C" })).toEqual(["Strong"]);
+  });
+});

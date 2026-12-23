@@ -11,6 +11,7 @@ const LEAGUE_CHOICES: Choice<ViewOptions["league"]>[] = [
   ["great", "Great"],
   ["ultra", "Ultra"],
   ["master", "Master"],
+  ["raid", "Raids"],
 ];
 const TIER_CHOICES: Choice<ViewOptions["minTier"]>[] = [
   ["any", "Any tier"],
@@ -24,6 +25,7 @@ const SORT_CHOICES: Choice<ViewOptions["sort"]>[] = [
   ["great", "Great League rank"],
   ["ultra", "Ultra League rank"],
   ["master", "Master League rank"],
+  ["raid", "Raid rank"],
 ];
 
 function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
@@ -66,7 +68,7 @@ export function createSearchControls(onChange: (options: ViewOptions) => void): 
   form.append(
     searchLabel,
     createLabel("Show", show),
-    createLabel("League", league),
+    createLabel("League or raids", league),
     createLabel("Minimum tier", minTier),
     createLabel("Sort by", sort),
     shadowLabel,

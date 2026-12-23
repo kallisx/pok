@@ -1,14 +1,14 @@
+import { findBestBuild, type Build } from "../logic/iv.ts";
 import { findBestMember } from "../logic/line-ranking.ts";
+import { findBestRaider } from "../logic/raids.ts";
 import {
   LEAGUES,
   type EvolutionLine,
   type KeepReason,
   type League,
-  type LeagueRanking,
   type PokemonPvPData,
-  type RaidRating,
 } from "../types/pokemon.ts";
-import { createTierBadge } from "./tier-badge.ts";
+import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
 
 export const LEAGUE_NAMES: Record<League, string> = {
   great: "Great",
@@ -23,7 +23,48 @@ function element(tag: string, className: string, text = ""): HTMLElement {
   return node;
 }
 
-function createResult(league: League, ranking: LeagueRanking, isBest: boolean): HTMLElement {
+/** Level cap for the best IVs. The IV evaluator offers other caps. */
+const MAX_LEVEL = 50;
+
+export function typeName(type: string): string {
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+function formatBestIvs({ ivs, level, cp }: Build): string {
+  return `Best IVs: ${ivs.atk}/${ivs.def}/${ivs.hp}, level ${level}, CP ${cp}`;
+}
+
+/** Marks exclusive moves with a star and puts the fast move first. */
+function createMoves(moves: string[], exclusiveMoves: string[]): HTMLElement {
+  const [fast, ...charged] = moves.map((move) =>
+    exclusiveMoves.includes(move) ? `${move} ★` : move,
+  );
+  return element("p", "moves", [fast, charged.join(", ")].filter(Boolean).join(" + "));
+}
+
+function createRaidResult(member: PokemonPvPData, isBest: boolean): HTMLElement {
+  const result = element("div", "result");
+  const heading = element("div", "result-heading");
+  heading.append(element("span", "result-league", "Raids"), createRaidBadge(member));
+  result.append(heading);
+  const { raid } = member;
+  if (!raid) return result;
+
+  heading.append(element("span", "result-rank", `#${raid.rank} ${typeName(raid.type)} attacker`));
+  if (isBest) heading.append(element("span", "tag", "Best"));
+  result.append(
+    createMoves(raid.moves, raid.exclusiveMoves),
+    element("p", "moves", `${raid.score}% of the best ${typeName(raid.type)} attacker`),
+  );
+  return result;
+}
+
+function createResult(
+  league: League,
+  member: PokemonPvPData,
+  isBest: boolean,
+): HTMLElement {
+  const ranking = member.leagues[league];
   const result = element("div", "result");
   const heading = element("div", "result-heading");
   heading.append(element("span", "result-league", LEAGUE_NAMES[league]), createTierBadge(ranking));
@@ -35,11 +76,10 @@ function createResult(league: League, ranking: LeagueRanking, isBest: boolean): 
   if (isBest) heading.append(element("span", "tag", "Best"));
   if (ranking.needsXL) heading.append(element("span", "tag", "XL Candy"));
 
-  const moves = ranking.moves.map((move) =>
-    ranking.exclusiveMoves.includes(move) ? `${move} ★` : move,
+  result.append(
+    createMoves(ranking.moves, ranking.exclusiveMoves),
+    element("p", "moves", formatBestIvs(findBestBuild(member.stats, league, MAX_LEVEL))),
   );
-  const [fast, ...charged] = moves;
-  result.append(element("p", "moves", [fast, charged.join(", ")].filter(Boolean).join(" + ")));
   return result;
 }
 
@@ -56,15 +96,8 @@ const KEEP_LABELS: Record<KeepReason, string> = {
   "hard-to-find": "Hard to find",
 };
 
-function describeRaid(raid: RaidRating): string {
-  const moves = raid.moves.map((move) => (raid.exclusiveMoves.includes(move) ? `${move} ★` : move));
-  const type = raid.type[0]!.toUpperCase() + raid.type.slice(1);
-  return `Raids: #${raid.rank} ${type} attacker with ${moves.join(" + ")}`;
-}
-
 function describe(member: PokemonPvPData): string {
   const notes: string[] = [];
-  if (member.raid) notes.push(describeRaid(member.raid));
   notes.push(...(member.keep ?? []).map((reason) => KEEP_LABELS[reason]));
   if (member.secondMoveCost) {
     // PvPoke lists the normal cost; Shadow Pokémon cost 20% more.
@@ -83,6 +116,8 @@ export function createMemberDetails(line: EvolutionLine, includeShadow: boolean)
     LEAGUES.map((league) => [league, findBestMember(line, league, includeShadow)?.member]),
   );
 
+  const bestRaider = findBestRaider(line, includeShadow)?.member;
+
   for (const member of line.members) {
     const section = element("section", "member");
     section.append(element("h2", "member-name", member.name));
@@ -94,10 +129,11 @@ export function createMemberDetails(line: EvolutionLine, includeShadow: boolean)
       ...LEAGUES.map((league) =>
         createResult(
           league,
-          member.leagues[league],
+          member,
           line.members.length > 1 && best[league] === member,
         ),
       ),
+      createRaidResult(member, line.members.length > 1 && bestRaider === member),
     );
     section.append(results);
     details.append(section);

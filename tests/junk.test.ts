@@ -8,6 +8,7 @@ import type { SourcePokemon } from "../scripts/pvpoke-types.ts";
 import { combineLines } from "../src/data/evolutions.ts";
 import { combineData } from "../src/data/rankings.ts";
 import { formatRanges, isJunk, junkSearchText } from "../src/logic/junk.ts";
+import { compareRaids, findBestRaider, raidTier } from "../src/logic/raids.ts";
 import type {
   EvolutionLine,
   LeagueRanking,
@@ -53,6 +54,12 @@ const line = (...members: PokemonPvPData[]): EvolutionLine => ({
 
 describe("junk rule", () => {
   const raid = { type: "fire", rank: 3, score: 90, moves: [], exclusiveMoves: [] };
+  const weakRaid = { ...raid, rank: 60, score: 50 };
+
+  it("does not count a weak raid role as a use", () => {
+    const weak = member("a", 1, { raid: weakRaid });
+    expect(isJunk(line(weak), weak)).toBe(true);
+  });
 
   it("accepts D-tier, unranked and ineligible, but never missing data", () => {
     const plain = member("a", 1);
@@ -142,14 +149,42 @@ describe("raid rating", () => {
     expect(ratings.get("weak")).toMatchObject({ rank: 2, moves: ["EMBER", "Blast"] });
   });
 
-  it("ignores Normal attackers and leaves out weak ones", () => {
+  it("ignores Normal attackers and gives weak ones D", () => {
     const strong = Array.from({ length: 20 }, (_, index) => attacker(`s${index}`, 250 + index));
     const ratings = rateRaids(
       [...strong, attacker("poor", 80), attacker("slammer", 250, { chargedMoves: ["SLAM"] })],
       names,
       moves,
     );
-    expect(ratings.size).toBe(20);
+    expect(ratings.has("slammer")).toBe(false);
+    expect(raidTier(ratings.get("poor")!)).toBe("D");
+    expect(raidTier(ratings.get("s19")!)).toBe("S");
+  });
+});
+
+describe("raid tier", () => {
+  const rated = (rank: number, score = 50) => ({ rank, score });
+
+  it("follows the documented limits", () => {
+    const cases = [3, 4, 7, 8, 12, 13, 20, 21].map((rank) => rated(rank));
+    expect(cases.map(raidTier)).toEqual(["S", "A", "A", "B", "B", "C", "C", "D"]);
+    expect(raidTier(rated(21, 75))).toBe("C");
+  });
+
+  it("prefers a better tier over a better rank", () => {
+    expect(compareRaids(rated(40, 80), rated(25, 60))).toBeLessThan(0);
+  });
+
+  it("finds the best raider and respects the Shadow setting", () => {
+    const raid = (rank: number) => ({ type: "fire", rank, score: 90, moves: [], exclusiveMoves: [] });
+    const family = line(
+      member("a", 1, { raid: raid(30) }),
+      member("b", 2, { raid: raid(9) }),
+      member("b_shadow", 2, { raid: raid(2), shadow: true }),
+    );
+    expect(findBestRaider(family, false)?.member.speciesId).toBe("b");
+    expect(findBestRaider(family, true)?.member.speciesId).toBe("b_shadow");
+    expect(findBestRaider(line(member("c", 3)), true)).toBeUndefined();
   });
 });
 
