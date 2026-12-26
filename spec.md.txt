@@ -384,6 +384,41 @@ Ignore the leagues and raids I have hidden: off by default.
 
 The junk panel names everything the user has chosen to ignore. Missing or damaged stored settings mean full protection.
 
+UC9: Compare my own Pokémon
+
+Priority: High
+
+Description
+
+The user adds several of their own Pokémon with their IVs, sees the IV ranks side by side, and gets a decision for each: evolve, power up, keep, or let go.
+
+Adding
+
+Uses the fields of the IV evaluator. CP is optional. With it the application knows the level, so it can tell when a Pokémon is ready or already too strong for a league.
+A CP that the IVs cannot have is rejected.
+The list and the level limit are saved in the browser. Removing can be undone.
+
+Display
+
+One compact table per evolution line, with Shadow Pokémon in their own table.
+Each row shows the IVs, the percentage and IV rank in each visible league, and the decision.
+Percentages of D-tier species are not colored, because good IVs do not help them.
+
+Decisions
+
+Evolve, Power up, or Ready: the Pokémon has been given a league and a final form. Shows the level and CP to aim for.
+Keep for now: the best one for that use, but its IVs are Weak.
+Keep: the best spare for raids, for a hidden league, or for a tier that needs XL Candy.
+Your call: a legendary, a strong gym defender, or another species that the rankings do not cover.
+Can go: a better one exists for every use, or the species has no known use.
+
+Rules
+
+Each use gets a different Pokémon, because one that is powered up for Ultra League is too strong for Great League.
+Better species tiers come first, then the best total of IV percentages. Weak IVs are used only where nothing else is left.
+Different final forms, such as those of Eevee, are separate uses.
+The only Pokémon of its kind can go only if the junk finder would also list it. The same settings apply to both.
+
 4. PvP Ranking Data
 Primary source
 

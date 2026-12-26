@@ -97,7 +97,7 @@ function createResult(
   return result;
 }
 
-const KEEP_LABELS: Record<KeepReason, string> = {
+export const KEEP_LABELS: Record<KeepReason, string> = {
   legendary: "Legendary",
   mythical: "Mythical",
   "ultra-beast": "Ultra Beast",

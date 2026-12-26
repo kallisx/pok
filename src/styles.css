@@ -319,6 +319,7 @@ tbody th {
   gap: 0.75rem;
 }
 
+.button,
 .junk-panel button {
   min-height: 2.5rem;
   padding: 0 1rem;
@@ -330,6 +331,8 @@ tbody th {
   cursor: pointer;
 }
 
+.button:focus-visible,
+.iv-remove:focus-visible,
 .junk-panel :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -395,6 +398,93 @@ tbody th {
 
 .iv-summary {
   margin: 0.5rem 0;
+}
+
+.iv-message {
+  margin: 0.5rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.iv-message:empty {
+  display: none;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.iv-list {
+  margin-block: 0.75rem;
+}
+
+.iv-list > .button {
+  margin-top: 0.75rem;
+}
+
+.iv-list > .member-notes {
+  margin-top: 0.75rem;
+}
+
+.iv-group {
+  margin-top: 0.75rem;
+}
+
+.iv-table th,
+.iv-table td {
+  padding: 0.25rem 0.5rem;
+}
+
+.iv-table thead th {
+  position: static;
+}
+
+.iv-table .iv-rank {
+  width: 6.5rem;
+  text-align: center;
+}
+
+.iv-table .tier {
+  width: 2.25rem;
+  height: 1.4rem;
+  font-size: 0.8rem;
+}
+
+.iv-values,
+.iv-rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-values {
+  width: 6.5rem;
+}
+
+.iv-action strong {
+  color: var(--tier-a);
+}
+
+tr[data-verdict="check"] .iv-action strong { color: var(--tier-c); }
+tr[data-verdict="extra"] .iv-action strong { color: var(--tier-d); }
+
+.iv-table td:last-child {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.iv-remove {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.iv-single > summary {
+  cursor: pointer;
 }
 
 .iv-panel .member {
@@ -484,5 +574,50 @@ footer {
 
   .iv-controls input[type="number"] {
     width: 100%;
+  }
+
+  /* The decision gets a line of its own under the numbers. */
+  .iv-table,
+  .iv-table thead,
+  .iv-table tbody {
+    display: block;
+  }
+
+  .iv-table tr {
+    display: grid;
+    grid-template-columns: 4.5rem repeat(var(--leagues), 1fr) 2.5rem;
+    align-items: center;
+    padding-block: 0.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .iv-table th,
+  .iv-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .iv-table .iv-rank,
+  .iv-table .iv-values {
+    width: auto;
+    font-size: 0.9rem;
+  }
+
+  .iv-table td.iv-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .iv-table thead .iv-action {
+    display: none;
+  }
+
+  .iv-table td:last-child {
+    grid-row: 1;
+    grid-column: -2;
   }
 }

@@ -1,3 +1,5 @@
+import { loadCollection, saveCollection, watchCollection } from "../data/collection-storage.ts";
+import type { Collection, SavedPokemon } from "../logic/collection.ts";
 import {
   evaluateIvs,
   findBestUse,
@@ -9,7 +11,7 @@ import {
   type LeagueEvaluation,
   type MemberEvaluation,
 } from "../logic/iv-evaluation.ts";
-import { IV_COMBINATIONS, type Build } from "../logic/iv.ts";
+import { findLevel, IV_COMBINATIONS, type Build } from "../logic/iv.ts";
 import {
   compareDamage,
   findOpponents,
@@ -18,7 +20,7 @@ import {
 } from "../logic/matchups.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
 import { findBestSpecialty } from "../logic/roles.ts";
-import { visibleLeagues, type Settings } from "../logic/settings.ts";
+import { DEFAULT_SETTINGS, visibleLeagues, type Settings } from "../logic/settings.ts";
 import {
   LEAGUES,
   type BaseStats,
@@ -26,6 +28,7 @@ import {
   type League,
   type PokemonPvPData,
 } from "../types/pokemon.ts";
+import { createIvList, describeSaved, formatPercent } from "./iv-list.ts";
 import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -64,8 +67,6 @@ function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
 
 const formatIvs = ({ atk, def, hp }: BaseStats) => `${atk}/${def}/${hp}`;
 const formatBuild = ({ level, cp }: Build) => `level ${level}, CP ${cp}`;
-/** Rounds down, so that only the best combination shows 100%. */
-const formatPercent = (percent: number) => `${(Math.floor(percent * 10) / 10).toFixed(1)}%`;
 
 function describeBestUse(
   use: BestUse | undefined,
@@ -187,6 +188,15 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
     return { key, label, input };
   });
 
+  const cp = document.createElement("input");
+  cp.type = "number";
+  cp.min = "10";
+  cp.max = "9999";
+  cp.step = "1";
+  cp.inputMode = "numeric";
+  const add = element("button", "button", "Add to my list") as HTMLButtonElement;
+  add.type = "submit";
+
   const form = document.createElement("form");
   form.className = "controls iv-controls";
   const pokemonLabel = createLabel("Pokémon", pokemon);
@@ -194,11 +204,15 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
   form.append(
     pokemonLabel,
     ...inputs.map(({ label, input }) => createLabel(label, input)),
+    createLabel("CP (optional)", cp),
     createLabel("Maximum level", level),
+    add,
   );
 
   const verdict = element("p", "iv-summary");
   verdict.setAttribute("role", "status");
+  const message = element("p", "iv-message");
+  message.setAttribute("role", "status");
   const results = element("div", "members");
   const note = element(
     "p",
@@ -208,22 +222,86 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
 
   const panel = document.createElement("details");
   panel.className = "advice iv-panel";
-  panel.append(element("summary", "", "Check my Pokémon's IVs"), form, verdict, results, note);
+  const single = element("details", "iv-single") as HTMLDetailsElement;
+  single.append(element("summary", "", "Full results for the IVs above"), results, note);
 
   let candidates: Candidate[] = [];
   let leagues: readonly League[] = LEAGUES;
   let showRaids = true;
+  let settings = DEFAULT_SETTINGS;
+  let collection = loadCollection();
+  level.value = String(collection.maxLevel);
+  // With a list, the comparison matters more than the details of one Pokémon.
+  single.open = collection.pokemon.length === 0;
+
+  const change = (pokemon: SavedPokemon[], text: string, undo?: SavedPokemon[]) => {
+    collection = { ...collection, pokemon };
+    const isSaved = saveCollection(collection);
+    message.textContent = isSaved
+      ? text
+      : `${text} Your browser did not save the list, so it will be lost when you close the page.`;
+    if (undo) {
+      const button = element("button", "button", "Undo") as HTMLButtonElement;
+      button.type = "button";
+      button.addEventListener("click", () => {
+        // Added back to the current list, which may have changed since.
+        change([...collection.pokemon, ...undo], "Restored.");
+      });
+      message.append(" ", button);
+    }
+    showList();
+  };
+  const list = createIvList(lines, (removed) => {
+    const [first] = removed;
+    const what = removed.length === 1 && first ? describeSaved(first) : `${removed.length} Pokémon`;
+    change(collection.pokemon.filter((one) => !removed.includes(one)), `Removed ${what}.`, removed);
+  });
+  const showList = () => {
+    if (panel.open) list.show(collection, settings, pokemon.value);
+  };
+  watchCollection((changed: Collection) => {
+    collection = changed;
+    // An old Undo could add a Pokémon twice.
+    message.textContent = "";
+    level.value = String(collection.maxLevel);
+    render();
+  });
+
+  panel.append(
+    element("summary", "", "Check and compare my Pokémon's IVs"),
+    form,
+    verdict,
+    message,
+    list.element,
+    single,
+  );
+
+  const readIvs = (): BaseStats => {
+    const ivs = { atk: 0, def: 0, hp: 0 };
+    for (const { key, input } of inputs) ivs[key] = input.valueAsNumber;
+    return ivs;
+  };
 
   const render = () => {
     if (!panel.open) return;
+    showList();
     const candidate = candidates.find(({ member }) => member.speciesId === pokemon.value);
     results.replaceChildren();
-    note.hidden = true;
+    single.hidden = true;
+    cp.setCustomValidity("");
+    add.disabled = !candidate;
     if (!candidate) {
       verdict.textContent = "Search for your Pokémon in the field above first.";
       return;
     }
-    if (!form.checkValidity()) {
+    const ivsAreValid = inputs.every(({ input }) => input.checkValidity());
+    if (ivsAreValid && cp.value !== "" && cp.checkValidity()) {
+      const isPossible = findLevel(candidate.member.stats, readIvs(), cp.valueAsNumber) !== undefined;
+      if (!isPossible) {
+        cp.setCustomValidity(`${candidate.member.name} with these IVs cannot have this CP. Check the numbers, or leave the CP empty.`);
+      }
+    }
+    if (!ivsAreValid) {
       const complete = inputs.every(({ input }) => input.value !== "" || input.validity.badInput);
       verdict.textContent = complete
         ? "IVs are whole numbers from 0 to 15."
@@ -231,10 +309,15 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
       return;
     }
 
-    const ivs = { atk: 0, def: 0, hp: 0 };
-    for (const { key, input } of inputs) ivs[key] = input.valueAsNumber;
-    const maxLevel = Number(level.value);
-    const evaluations = evaluateIvs(candidate, ivs, maxLevel, leagues);
+    if (!cp.checkValidity()) {
+      verdict.textContent = cp.validity.customError
+        ? cp.validationMessage
+        : "CP is a whole number from 10 up.";
+      return;
+    }
+
+    const { maxLevel } = collection;
+    const evaluations = evaluateIvs(candidate, readIvs(), maxLevel, leagues);
     verdict.textContent = describeBestUse(
       findBestUse(evaluations, maxLevel),
       evaluations,
@@ -252,16 +335,38 @@ export function createIvEvaluator(lines: EvolutionLine[]): IvEvaluator {
         return section;
       }),
     );
-    note.hidden = false;
+    single.hidden = false;
   };
 
-  form.addEventListener("submit", (event) => event.preventDefault());
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const speciesId = pokemon.value;
+    if (!speciesId) return;
+    const saved: SavedPokemon = {
+      speciesId,
+      ivs: readIvs(),
+      ...(cp.value === "" ? {} : { cp: cp.valueAsNumber }),
+    };
+    const name = pokemon.selectedOptions[0]?.text ?? "";
+    if (collection.pokemon.length === 0) single.open = false;
+    change([...collection.pokemon, saved], `Added ${name} ${describeSaved(saved)}.`);
+    // Ready for the next one.
+    cp.value = "";
+    render();
+    inputs[0]?.input.focus();
+    inputs[0]?.input.select();
+  });
+  level.addEventListener("input", () => {
+    collection = { ...collection, maxLevel: Number(level.value) };
+    saveCollection(collection);
+  });
   form.addEventListener("input", render);
   panel.addEventListener("toggle", render);
 
   return {
     element: panel,
-    update(query, settings) {
+    update(query, changed) {
+      settings = changed;
       leagues = visibleLeagues(settings);
       showRaids = settings.columns.includes("raid");
       // IV ranks only matter in the leagues.

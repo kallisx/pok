@@ -4,6 +4,7 @@ import type { BaseStats, League } from "../types/pokemon.ts";
 export const CP_LIMITS: Record<League, number> = { great: 1500, ultra: 2500, master: Infinity };
 export const IV_COMBINATIONS = 16 ** 3;
 const MIN_HP = 10;
+const MIN_CP = 10;
 
 /** A Pokémon with certain IVs, powered up as far as the league allows. */
 export interface Build {
@@ -77,6 +78,37 @@ export function findBestBuild(base: BaseStats, league: League, maxLevel: number)
   return best!;
 }
 
+/** The lowest level with this CP, or undefined if the IVs cannot have it. */
+export function findLevel(base: BaseStats, ivs: BaseStats, cp: number): number | undefined {
+  const index = CP_MULTIPLIERS.findIndex(
+    (multiplier) => Math.max(calculateCp(base, ivs, multiplier), MIN_CP) === cp,
+  );
+  return index < 0 ? undefined : index / 2 + 1;
+}
+
+interface IvTable {
+  best: Build;
+  /** Of all combinations, highest first. */
+  products: number[];
+}
+
+const ivTables = new Map<string, IvTable>();
+
+/** Kept, because a list of Pokémon needs the same table many times. */
+function ivTable(base: BaseStats, league: League, maxLevel: number): IvTable {
+  const key = [base.atk, base.def, base.hp, league, maxLevel].join();
+  let table = ivTables.get(key);
+  if (!table) {
+    const builds = [...allBuilds(base, league, maxLevel)];
+    table = {
+      best: builds.reduce((best, build) => (build.product > best.product ? build : best)),
+      products: builds.map(({ product }) => product).sort((a, b) => b - a),
+    };
+    ivTables.set(key, table);
+  }
+  return table;
+}
+
 export function rankIvs(
   base: BaseStats,
   ivs: BaseStats,
@@ -84,11 +116,8 @@ export function rankIvs(
   maxLevel: number,
 ): IvRank {
   const build = createBuild(base, ivs, league, maxLevel);
-  let best = build;
-  let rank = 1;
-  for (const other of allBuilds(base, league, maxLevel)) {
-    if (other.product > build.product) rank++;
-    if (other.product > best.product) best = other;
-  }
+  const { best: top, products } = ivTable(base, league, maxLevel);
+  const best = build.product === top.product ? build : top;
+  const rank = products.findIndex((product) => product <= build.product) + 1;
   return { build, best, rank, percent: (build.product / best.product) * 100 };
 }
