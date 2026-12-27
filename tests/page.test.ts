@@ -32,13 +32,13 @@ function open(tab: string) {
   window.dispatchEvent(new Event("hashchange"));
 }
 function addPokemon(atk: number, def: number, hp: number, cp = "") {
-  enter("Attack IV", atk);
-  enter("Defense IV", def);
-  enter("HP IV", hp);
+  enter("IVs", `${atk} ${def} ${hp}`);
   enter("CP", cp);
   button("Add to my list").click();
 }
 const decisions = () => texts(".iv-action strong");
+const lineNames = () =>
+  [...document.querySelectorAll(".line .toggle")].map((node) => node.getAttribute("aria-label"));
 
 /** Starts the real page with the real data. */
 async function load() {
@@ -60,9 +60,22 @@ beforeEach(async () => {
 describe("Pokémon tab", () => {
   it("answers a search right under the search field", () => {
     enter("Search", "mudkip");
-    expect($(".panel h2").textContent).toBe("Mudkip");
-    expect($(".recommendation").textContent).toContain("Evolve to Swampert");
-    expect(texts(".line .toggle")).toEqual(["Mudkip → Marshtomp → Swampert"]);
+    expect($(".answer h2").textContent).toBe("Evolve to Swampert");
+    expect(texts(".answer .stop")).toEqual(["Mudkip", "Marshtomp", "Swampert"]);
+    expect($(".answer .needs").textContent).toContain("Hydro Cannon");
+    // The star is in the boxes too, not only in the text below.
+    expect(document.querySelectorAll(".answer .tile").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll(".answer .tile .star")).toHaveLength(
+      document.querySelectorAll(".answer .tile").length,
+    );
+    expect(lineNames()).toEqual(["Mudkip → Marshtomp → Swampert"]);
+  });
+
+  it("lights the best stop and names only that one of many branches", () => {
+    enter("Search", "eevee");
+    expect(texts(".line .stop")).toEqual(["Eevee", "Umbreon+7 others"]);
+    expect($(".line .stop[data-tier]").textContent).toContain("Umbreon");
+    expect(lineNames()[0]).toContain("Sylveon");
   });
 
   it("keeps the filters out of the way but counts the active ones", () => {
@@ -113,7 +126,12 @@ describe("My Pokémon tab", () => {
 
   it("compares several, remembers them, and can undo a removal", async () => {
     for (const ivs of [[0, 15, 15], [2, 14, 13], [15, 15, 15], [7, 3, 9]] satisfies [number, number, number][]) addPokemon(...ivs);
-    expect(decisions()).toEqual(["Evolve", "Evolve", "Evolve", "Can go"]);
+    expect(decisions()).toEqual([
+      expect.stringMatching(/^Evolve to Swampert for/),
+      expect.stringMatching(/^Evolve to Swampert for/),
+      expect.stringMatching(/^Evolve to Swampert for/),
+      "Can go",
+    ]);
     await load();
     expect(decisions()).toHaveLength(4);
     button("Remove the 1").click();
@@ -131,12 +149,15 @@ describe("My Pokémon tab", () => {
   });
 
   it("wraps from 0 to 15, and does not add when Enter is pressed in the search", () => {
-    enter("Attack IV", -1);
-    expect(labelled("Attack IV").value).toBe("15");
+    const field = labelled("IVs");
+    expect(field.value).toBe("0/15/15");
+    field.setSelectionRange(0, 0);
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", cancelable: true, bubbles: true }));
+    expect(field.value).toBe("15/15/15");
     const event = new KeyboardEvent("keydown", { key: "Enter", cancelable: true, bubbles: true });
     labelled("Find your Pokémon").dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(labelled("Attack IV"));
+    expect(document.activeElement).toBe(labelled("IVs"));
   });
 
   it("explains itself when only raids are shown", () => {

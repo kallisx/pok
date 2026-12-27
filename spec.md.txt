@@ -401,7 +401,7 @@ The list and the level limit are saved in the browser. Removing can be undone.
 Display
 
 One compact table per evolution line, with Shadow Pokémon in their own table.
-Each row shows the IVs, the percentage and IV rank in each visible league, and the decision.
+Each row shows the IVs as numbers and bars, the percentage and IV rank in each visible league, and the decision.
 Percentages of D-tier species are not colored, because good IVs do not help them.
 
 Decisions
@@ -727,6 +727,12 @@ Exclusive move indicator
 XL Candy indicator and second move cost
 Visual design
 Compact and information-dense.
+Black background with neutral greys. Strong colors mean only tiers or how good IVs are, so selected tabs and checkboxes are white.
+Each evolution line is drawn as a route. The stop with the best tier in the visible columns is lit in its tier color. A line with more than two branches names only the best one and counts the others.
+D-tier is an outline, so that the useful tiers stand out.
+The star for an exclusive move is shown inside every tier box that needs it.
+Fonts: Barlow and Barlow Semi Condensed (SIL Open Font License), served with the site so that visitors do not contact another service.
+No Pokémon artwork or logos.
 Strong color coding.
 Readable typography.
 Clear separation between evolution lines.
@@ -753,7 +759,10 @@ Attack: 0–15
 Defense: 0–15
 HP: 0–15
 
-The fields start at 0/15/15. Stepping down from 0 goes to 15.
+One field holds all three, because switching fields is slow on a phone. It starts at 0/15/15.
+Anything between the numbers separates them, for example a space, comma, slash, or point. Digits without separators are accepted only when they can be read in one way: 01515 is 0/15/15, but 11515 asks for a space.
+Bars next to the field show how the text was read, like the appraisal in the game.
+The arrow keys change the number at the cursor. Stepping down from 0 goes to 15.
 
 The application calculates its PvP IV rank.
 
@@ -900,9 +909,12 @@ C:\code\pok\
 │   │   ├── pokemon-table.ts
 │   │   ├── pokemon-row.ts
 │   │   ├── member-details.ts
+│   │   ├── route.ts
 │   │   ├── tier-badge.ts
 │   │   ├── search-controls.ts
 │   │   └── search-summary.ts
+│   │
+│   ├── fonts\
 │   │
 │   ├── data\
 │   │   ├── pokemon.ts
@@ -916,6 +928,8 @@ C:\code\pok\
 │   │   ├── tiers.ts
 │   │   ├── line-ranking.ts
 │   │   ├── line-label.ts
+│   │   ├── route.ts
+│   │   ├── iv-input.ts
 │   │   ├── advice.ts
 │   │   └── filters.ts
 │   │

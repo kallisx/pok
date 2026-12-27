@@ -12,6 +12,7 @@ import { reachableMembers } from "../logic/line-ranking.ts";
 import { COLUMN_NAMES, visibleLeagues, type Settings } from "../logic/settings.ts";
 import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
 import { createButton, element } from "./dom.ts";
+import { createIvBars } from "./iv-bars.ts";
 import { KEEP_LABELS, LEAGUE_NAMES } from "./labels.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
@@ -52,12 +53,16 @@ function describeVerdict(verdict: Verdict, leagues: readonly League[]): [label: 
     case "use": {
       const { league, target, iv } = verdict.prospect;
       const { level, cp } = iv.build;
-      const label = { evolve: "Evolve", "power-up": "Power up", ready: "Ready" }[verdict.action];
-      const goal = verdict.action === "evolve" ? `${target.name}, ${LEAGUE_NAMES[league]}` : LEAGUE_NAMES[league];
-      const build = `level ${level}${level > 40 ? " (XL)" : ""}, CP ${cp}`;
+      const goal = LEAGUE_NAMES[league];
+      const label = {
+        evolve: `Evolve to ${target.name} for ${goal}`,
+        "power-up": `Power up for ${goal}`,
+        ready: `Ready for ${goal}`,
+      }[verdict.action];
+      const build = `Level ${level}${level > 40 ? " (XL)" : ""}, CP ${cp}`;
       return verdict.weak
-        ? ["Keep for now", `Your best for ${goal}, but weak IVs`]
-        : [label, `${goal}: ${build}`];
+        ? ["Keep for now", `Your best for ${verdict.action === "evolve" ? `${target.name} in ` : ""}${goal}, but weak IVs`]
+        : [label, build];
     }
     case "keep":
       return ["Keep", `Your best spare for ${verdict.uses.map((use) => describeKeptUse(use, leagues)).join(" and ")}`];
@@ -140,7 +145,8 @@ function createGroupTable(
     const row = element("tr");
     row.dataset["verdict"] = verdict.kind;
     const { atk, def, hp } = saved.ivs;
-    const name = element("th", "iv-values", `${atk}/${def}/${hp}`);
+    const name = element("th", "iv-values");
+    name.append(createIvBars(saved.ivs), `${atk}/${def}/${hp}`);
     name.scope = "row";
     if (saved.cp !== undefined) name.append(element("span", "rank", `CP ${saved.cp}`));
     if (member.name !== title) name.append(element("span", "rank", member.name));

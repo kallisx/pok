@@ -32,6 +32,9 @@ export function createPokemonTable(markJunk: boolean): PokemonTable {
   return {
     element: table,
     show(lines, { includeShadow, settings }) {
+      table.style.setProperty("--columns", String(settings.columns.length));
+      // On a phone, the route needs a line of its own above many columns.
+      table.classList.toggle("many-columns", settings.columns.length > 2);
       headerRow.replaceChildren(
         createHeader("#", "dex"),
         createHeader("Evolution line", ""),

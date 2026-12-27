@@ -1,32 +1,47 @@
 import type { Advice, Recommendation } from "../logic/advice.ts";
 import { isRaidWorthy } from "../logic/raids.ts";
 import { bestRoles, findBestSpecialty } from "../logic/roles.ts";
+import { findPath } from "../logic/route.ts";
 import { visibleLeagues, type Settings } from "../logic/settings.ts";
-import { LEAGUES, type PokemonPvPData } from "../types/pokemon.ts";
+import { LEAGUES, type PokemonPvPData, type Tier } from "../types/pokemon.ts";
+import { element } from "./dom.ts";
 import { LEAGUE_NAMES, ROLE_NAMES } from "./labels.ts";
+import { createRoute } from "./route.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
+function describeAction({ member, canEvolve }: Advice, target: PokemonPvPData): string {
+  if (target !== member) return `Evolve to ${target.name}`;
+  return canEvolve ? `Keep ${member.name} unevolved` : `Use ${member.name} as it is`;
+}
+
 function createRecommendation(advice: Advice, { target, results }: Recommendation): HTMLElement {
-  const item = document.createElement("p");
-  item.className = "recommendation";
+  const section = element("section", "answer");
+  section.append(element("h2", "", describeAction(advice, target)));
 
-  let action = `Evolve to ${target.name}`;
-  if (target === advice.member) action = advice.canEvolve ? "Keep it unevolved" : "Use it as it is";
-  item.append(`${action}: `);
-
-  for (const { league, ranking } of results) {
-    const result = document.createElement("span");
-    result.className = "recommendation-result";
-    result.append(`${LEAGUE_NAMES[league]} `, createTierBadge(ranking));
-    const role = bestRoles(league, ranking)[0];
-    if (role) result.append(` ${ROLE_NAMES[role.role]}`);
-    item.append(result);
+  if (target !== advice.member) {
+    const [first] = results.map(({ ranking }) => ranking.tier).sort((a, b) => order(a) - order(b));
+    const path = findPath(advice.line, advice.member, target).map(({ name }) => [name]);
+    section.append(createRoute(path, first && { name: target.name, tier: first }));
   }
 
+  const tiles = element("div", "tiles");
+  for (const { league, ranking } of results) {
+    const tile = element("div", "tile");
+    tile.dataset["tier"] = ranking.tier;
+    const label = element("span", "tile-label", LEAGUE_NAMES[league]);
+    const role = bestRoles(league, ranking)[0];
+    if (role) label.append(" ", element("small", "", ROLE_NAMES[role.role]));
+    tile.append(label, " ", createTierBadge(ranking));
+    tiles.append(tile);
+  }
+  section.append(tiles);
+
   const moves = new Set(results.flatMap(({ ranking }) => ranking.exclusiveMoves));
-  if (moves.size > 0) item.append(`Needs ${[...moves].join(", ")} ★`);
-  return item;
+  if (moves.size > 0) section.append(element("p", "needs", `★ Needs ${[...moves].join(", ")}`));
+  return section;
 }
+
+const order = (tier: Tier) => "SABCD".indexOf(tier);
 
 /** What a Pokémon without a good tier can still be used for. */
 function describeOtherUses(member: PokemonPvPData, settings: Settings): string {
@@ -39,40 +54,24 @@ function describeOtherUses(member: PokemonPvPData, settings: Settings): string {
   return uses.length > 0 ? ` (${uses.join(", ")})` : "";
 }
 
-/** One shared card, because some Pokémon have many weak forms. */
+/** One shared answer, because some Pokémon have many weak forms. */
 function createNotRecommended(advice: Advice[], settings: Settings): HTMLElement {
-  const section = document.createElement("section");
-  section.className = "panel";
-  const heading = document.createElement("h2");
   const leagues = visibleLeagues(settings);
-  heading.textContent =
+  const where =
     leagues.length === LEAGUES.length
-      ? "Not recommended for PvP"
-      : `Not recommended for ${leagues.map((league) => LEAGUE_NAMES[league]).join(" or ")} League`;
-  const names = document.createElement("p");
-  names.className = "recommendation";
-  names.textContent = advice
-    .map(({ member }) => member.name + describeOtherUses(member, settings))
-    .join(", ");
-  section.append(heading, names);
-  return section;
-}
-
-function createAdvice(advice: Advice): HTMLElement {
-  const section = document.createElement("section");
-  section.className = "panel";
-
-  const heading = document.createElement("h2");
-  heading.textContent = advice.member.name;
-  section.append(heading);
-
-  section.append(...advice.recommendations.map((entry) => createRecommendation(advice, entry)));
+      ? "PvP"
+      : `${leagues.map((league) => LEAGUE_NAMES[league]).join(" or ")} League`;
+  const names = advice.map(({ member }) => member.name + describeOtherUses(member, settings));
+  const section = element("section", "answer");
+  section.append(element("h2", "", `Not recommended for ${where}`), element("p", "", names.join(", ")));
   return section;
 }
 
 export function createSearchSummary(advice: Advice[], settings: Settings): HTMLElement[] {
   if (visibleLeagues(settings).length === 0) return [];
-  const useful = advice.filter(({ recommendations }) => recommendations.length > 0);
   const weak = advice.filter(({ recommendations }) => recommendations.length === 0);
-  return [...useful.map(createAdvice), ...(weak.length > 0 ? [createNotRecommended(weak, settings)] : [])];
+  return [
+    ...advice.flatMap((one) => one.recommendations.map((entry) => createRecommendation(one, entry))),
+    ...(weak.length > 0 ? [createNotRecommended(weak, settings)] : []),
+  ];
 }

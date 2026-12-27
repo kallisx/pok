@@ -1,3 +1,31 @@
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/barlow-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/barlow-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   --bg: #14181d;
@@ -6,14 +34,17 @@
   --text: #eef1f4;
   --muted: #a5b0bb;
 
-  --focus: #00e676;
+  --track: #4b5663;
+
+  /* Names and numbers that have to fit in little space. */
+  --condensed: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
 
   --tier-s: #ff99ff;
   --tier-a: #66bb6a;
   --tier-b: #c0ca33;
   --tier-c: #ffb74d;
   --tier-d: #ef5350;
-  --tier-none: #757575;
+  --tier-d-text: #ff8f8b;
 }
 
 * {
@@ -26,13 +57,12 @@ body {
   padding: 1.25rem 1rem 2rem;
   background: var(--bg);
   color: var(--text);
-  font: 1rem/1.4 system-ui, sans-serif;
+  font: 1rem/1.4 "Barlow", system-ui, sans-serif;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
+  font: 600 1.5rem/1.2 var(--condensed);
 }
 
 p.source {
@@ -44,9 +74,8 @@ p.source {
 header p.disclaimer {
   margin: 0.5rem 0 0.75rem;
   padding: 0.5rem 0.8rem;
-  border-left: 4px solid var(--tier-c);
+  border-radius: 6px;
   background: var(--surface);
-  color: var(--text);
   font-size: 0.9rem;
 }
 
@@ -56,25 +85,25 @@ a {
 
 nav {
   display: flex;
+  gap: 0.25rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
 }
 
 nav a {
-  padding: 0.6rem 1rem;
-  border-bottom: 3px solid transparent;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
   color: var(--muted);
   font-weight: 600;
   text-decoration: none;
 }
 
 nav a[aria-current] {
-  border-color: var(--tier-a);
-  color: var(--text);
+  background: var(--text);
+  color: var(--bg);
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -102,12 +131,13 @@ nav a[aria-current] {
 }
 
 .controls input[type="search"],
+.controls input[type="text"],
 .controls input[type="number"],
 .controls select {
   width: 100%;
   min-height: 2.5rem;
   padding: 0 0.6rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--track);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
@@ -128,16 +158,114 @@ nav a[aria-current] {
   font-size: 1rem;
 }
 
-.recommendation {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.75rem;
-  margin: 0.35rem 0 0;
+.answer {
+  max-width: 34rem;
+  margin-bottom: 1.25rem;
 }
 
-.recommendation-result {
-  white-space: nowrap;
+.answer h2 {
+  margin: 0 0 0.5rem;
+  font: 600 1.55rem/1.15 var(--condensed);
+}
+
+.answer p {
+  margin: 0.4rem 0 0;
+}
+
+.answer .needs {
+  color: var(--muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  color: #10151a;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tile small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.tile .tier {
+  width: auto;
+  height: auto;
+  background: none;
+  font-size: 1.5rem;
+}
+
+/* Stages of evolution as stops on a line. The best one is lit in its tier color. */
+.route {
+  display: flex;
+  font: 500 0.85rem/1.2 var(--condensed);
+}
+
+.stop {
+  position: relative;
+  flex: 0 1 9rem;
+  /* A long name takes room from its neighbors before it breaks. */
+  min-width: min-content;
+  padding: 1.2rem 0.3rem 0 0;
+  color: var(--muted);
+}
+
+.stop::before {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--track);
+}
+
+.stop:last-child::before {
+  display: none;
+}
+
+.stop::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid #6b7785;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.stop[data-tier]::after {
+  top: 0.05rem;
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  background: var(--tier);
+}
+
+.stop-name {
+  display: block;
+  overflow-wrap: break-word;
+}
+
+.goal {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 table {
@@ -189,24 +317,38 @@ tbody th {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  white-space: pre;
-  width: 2.75rem;
-  height: 2rem;
-  border-radius: 5px;
-  background: var(--tier-none);
-  color: #fff;
-  font-weight: 700;
+  gap: 0.2rem;
+  width: 3rem;
+  height: 2.1rem;
+  border-radius: 4px;
+  color: var(--muted);
+  font: 600 1.15rem/1 var(--condensed);
+}
+
+.star {
+  font: 0.85em/1 system-ui, sans-serif;
 }
 
 .tier[data-tier] {
+  background: var(--tier);
   color: #10151a;
 }
 
-.tier[data-tier="S"] { background: var(--tier-s); }
-.tier[data-tier="A"] { background: var(--tier-a); }
-.tier[data-tier="B"] { background: var(--tier-b); }
-.tier[data-tier="C"] { background: var(--tier-c); }
-.tier[data-tier="D"] { background: var(--tier-d); }
+[data-tier="S"] { --tier: var(--tier-s); }
+[data-tier="A"] { --tier: var(--tier-a); }
+[data-tier="B"] { --tier: var(--tier-b); }
+[data-tier="C"] { --tier: var(--tier-c); }
+
+.tile {
+  background: var(--tier);
+}
+
+/* An outline, so that the useful tiers stand out. */
+.tier[data-tier="D"] {
+  border: 1.5px solid var(--tier-d);
+  background: none;
+  color: var(--tier-d-text);
+}
 
 .rank {
   display: block;
@@ -216,6 +358,8 @@ tbody th {
 }
 
 .toggle {
+  display: flex;
+  width: 100%;
   padding: 0.25rem 0;
   border: 0;
   background: none;
@@ -225,10 +369,18 @@ tbody th {
   cursor: pointer;
 }
 
+.toggle .route {
+  flex: 1;
+  min-width: 0;
+}
+
 .toggle::before {
   content: "▸";
-  display: inline-block;
-  width: 1.1em;
+  flex: none;
+  align-self: start;
+  width: 1.1rem;
+  line-height: 1.25;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -300,7 +452,7 @@ tbody th {
 }
 
 .junk-members {
-  margin: 0.1rem 0 0 1.1em;
+  margin: 0.1rem 0 0 1.1rem;
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 400;
@@ -365,7 +517,7 @@ legend {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: var(--tier-a);
+  accent-color: var(--text);
 }
 
 .panel > summary,
@@ -401,8 +553,37 @@ legend {
   background: var(--bg);
 }
 
+.iv-controls input[type="text"] {
+  width: 11rem;
+  font-size: 1.15rem;
+}
+
 .iv-controls input[type="number"] {
   width: 5.5rem;
+}
+
+.iv-bars {
+  display: grid;
+  gap: 3px;
+}
+
+.iv-controls .iv-bars {
+  grid-template-columns: auto 5rem;
+  align-items: center;
+  gap: 0 0.5rem;
+  color: var(--muted);
+  font: 500 0.8rem/1.1 var(--condensed);
+}
+
+.iv-values .iv-bars {
+  width: 3.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.iv-bar {
+  height: 5px;
+  background: linear-gradient(var(--text), var(--text)) no-repeat var(--border);
+  background-size: calc(var(--iv) / 15 * 100%) 100%;
 }
 
 .iv-summary {
@@ -438,7 +619,7 @@ legend {
 
 .iv-list h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font: 600 1.55rem/1.15 var(--condensed);
 }
 
 .iv-group {
@@ -460,10 +641,14 @@ legend {
   text-align: center;
 }
 
+.iv-table thead .tier {
+  display: flex;
+  margin-inline: auto;
+}
+
 .iv-table .tier {
-  width: 2.25rem;
-  height: 1.4rem;
-  font-size: 0.8rem;
+  height: 1.6rem;
+  font-size: 1rem;
 }
 
 .iv-values,
@@ -476,11 +661,10 @@ legend {
 }
 
 .iv-action strong {
-  color: var(--tier-a);
+  font-weight: 600;
 }
 
-tr[data-verdict="check"] .iv-action strong { color: var(--tier-c); }
-tr[data-verdict="extra"] .iv-action strong { color: var(--tier-d); }
+tr[data-verdict="extra"] .iv-action strong { color: var(--tier-d-text); }
 
 .iv-table td:last-child {
   width: 2.5rem;
@@ -509,7 +693,7 @@ tr[data-verdict="extra"] .iv-action strong { color: var(--tier-d); }
 .iv-verdict[data-verdict="Excellent"] { color: var(--tier-s); }
 .iv-verdict[data-verdict="Good"] { color: var(--tier-a); }
 .iv-verdict[data-verdict="Fair"] { color: var(--tier-c); }
-.iv-verdict[data-verdict="Weak"] { color: var(--tier-d); }
+.iv-verdict[data-verdict="Weak"] { color: var(--tier-d-text); }
 
 .damage {
   margin-top: 0.25rem;
@@ -555,12 +739,64 @@ footer {
   }
 
   .dex {
-    width: 2.25rem;
+    width: 1.9rem;
     font-size: 0.8rem;
   }
 
+  table {
+    table-layout: fixed;
+  }
+
   .league {
-    width: 3.1rem;
+    width: 3.2rem;
+    padding-inline: 0.1rem;
+  }
+
+  .stop {
+    padding-right: 0.2rem;
+  }
+
+  .toggle::before {
+    width: 0.8rem;
+  }
+
+  table:not(.many-columns) .stop-name {
+    font-size: 0.8rem;
+  }
+
+  .many-columns,
+  .many-columns thead,
+  .many-columns tbody {
+    display: block;
+  }
+
+  .many-columns thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .many-columns tr {
+    display: grid;
+    grid-template-columns: 2.25rem repeat(var(--columns), 1fr);
+    align-items: start;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .many-columns th,
+  .many-columns td {
+    width: auto;
+    border: 0;
+  }
+
+  .many-columns tbody th,
+  .many-columns .details td {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .many-columns thead th:nth-child(2) {
+    display: none;
   }
 
   .line .rank {
@@ -575,9 +811,13 @@ footer {
     display: inline;
   }
 
+  nav {
+    gap: 0;
+  }
+
   nav a {
     flex: 1 1 auto;
-    padding-inline: 0.25rem;
+    padding-inline: 0.4rem;
     text-align: center;
     white-space: nowrap;
   }
@@ -587,11 +827,16 @@ footer {
   }
 
   .iv-controls .field:has(input) {
-    flex: 1 1 5rem;
+    flex: 1 1 9rem;
   }
 
-  .iv-controls input[type="number"] {
+  .iv-controls input[type] {
     width: 100%;
+  }
+
+  .iv-controls .iv-bars {
+    flex: 1 1 8rem;
+    grid-template-columns: auto 1fr;
   }
 
   /* The decision gets a line of its own under the numbers. */

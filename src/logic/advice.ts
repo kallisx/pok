@@ -11,6 +11,7 @@ export interface Recommendation {
 }
 
 export interface Advice {
+  line: EvolutionLine;
   member: PokemonPvPData;
   canEvolve: boolean;
   /** One entry per Pokémon worth having. Empty when nothing is above D. */
@@ -32,7 +33,7 @@ export function adviseOn(
     entry.results.push({ league, ranking: best.ranking });
     byTarget.set(best.member, entry);
   }
-  return { member, canEvolve: members.length > 1, recommendations: [...byTarget.values()] };
+  return { line, member, canEvolve: members.length > 1, recommendations: [...byTarget.values()] };
 }
 
 /** Direct answers for the Pokémon the query names, or none if it is too vague. */

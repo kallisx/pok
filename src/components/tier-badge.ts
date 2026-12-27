@@ -43,7 +43,9 @@ export function createTierBadge(ranking: BadgeContent): HTMLElement {
   if (ranking.exclusiveMoves.length > 0) {
     const label = `Needs exclusive move: ${ranking.exclusiveMoves.join(", ")}`;
     badge.title = label;
-    badge.append(decoration(" ★"), hiddenText(`, ${label}`));
+    const star = decoration("★");
+    star.className = "star";
+    badge.append(star, hiddenText(`, ${label}`));
   }
   return badge;
 }

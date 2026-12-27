@@ -1,8 +1,10 @@
 import { LEVEL_CAPS, type SavedPokemon } from "../logic/collection.ts";
 import { findCandidates, type Candidate } from "../logic/iv-evaluation.ts";
+import { parseIvs, stepIv } from "../logic/iv-input.ts";
 import { findLevel } from "../logic/iv.ts";
-import type { BaseStats, EvolutionLine } from "../types/pokemon.ts";
+import type { EvolutionLine } from "../types/pokemon.ts";
 import { createButton, createField, createSearchField, element } from "./dom.ts";
+import { createIvBars } from "./iv-bars.ts";
 
 export interface IvEntry {
   candidate: Candidate;
@@ -24,12 +26,8 @@ interface IvFormEvents {
   onMaxLevel(level: number): void;
 }
 
-/** The defaults are close to the best IVs in most cases with a CP limit. */
-const IV_FIELDS: [key: keyof BaseStats, label: string, initial: number][] = [
-  ["atk", "Attack IV", 0],
-  ["def", "Defense IV", 15],
-  ["hp", "HP IV", 15],
-];
+/** Close to the best IVs in most cases with a CP limit. */
+const INITIAL_IVS = "0/15/15";
 const LEVEL_LABELS: Record<number, string> = { 40: "40 (no XL Candy)", 51: "51 (Best Buddy)" };
 
 function createNumberInput(min: number, max: number): HTMLInputElement {
@@ -42,13 +40,29 @@ function createNumberInput(min: number, max: number): HTMLInputElement {
   return input;
 }
 
-function createIvInput(initial: number): HTMLInputElement {
-  // One below 0, so that stepping down from 0 is possible and can wrap to 15.
-  const input = createNumberInput(-1, 15);
-  input.required = true;
-  input.value = String(initial);
-  input.addEventListener("input", () => {
-    if (input.valueAsNumber === -1) input.value = "15";
+/** One field for all three IVs, because switching fields is slow on a phone. */
+function createIvInput(): HTMLInputElement {
+  const input = element("input");
+  input.type = "text";
+  // A number keypad that has a comma or a point to separate the IVs with.
+  input.inputMode = "decimal";
+  input.autocomplete = "off";
+  input.value = INITIAL_IVS;
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const stepped = stepIv(input.value, input.selectionStart ?? 0, event.key === "ArrowUp" ? 1 : -1);
+    if (!stepped) return;
+    event.preventDefault();
+    input.value = stepped.text;
+    input.setSelectionRange(stepped.start, stepped.end);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  // Moving the cursor by touch is fiddly, so a tap selects everything to type over.
+  let isNew = false;
+  input.addEventListener("focus", () => (isNew = true));
+  input.addEventListener("click", (event) => {
+    if (isNew && (event as PointerEvent).pointerType === "touch") input.select();
+    isNew = false;
   });
   return input;
 }
@@ -56,8 +70,14 @@ function createIvInput(initial: number): HTMLInputElement {
 export function createIvForm(lines: EvolutionLine[], events: IvFormEvents): IvForm {
   const [searchLabel, search] = createSearchField("Find your Pokémon", "Name or Pokédex number");
   const pokemon = element("select");
-  const inputs = IV_FIELDS.map(([key, label, initial]) => ({ key, label, input: createIvInput(initial) }));
-  const [first] = inputs;
+  const ivInput = createIvInput();
+  let bars = createIvBars(undefined, true);
+  const showBars = () => {
+    const ivs = parseIvs(ivInput.value);
+    const changed = createIvBars(typeof ivs === "string" ? undefined : ivs, true);
+    bars.replaceWith(changed);
+    bars = changed;
+  };
   const cp = createNumberInput(10, 9999);
   const level = element("select");
   level.append(...LEVEL_CAPS.map((cap) => new Option(LEVEL_LABELS[cap] ?? String(cap), String(cap))));
@@ -68,7 +88,8 @@ export function createIvForm(lines: EvolutionLine[], events: IvFormEvents): IvFo
   pick.append(searchLabel, createField("Pokémon", pokemon));
   const values = element("div", "controls iv-controls");
   values.append(
-    ...inputs.map(({ label, input }) => createField(label, input)),
+    createField("IVs: Attack, Defense, HP", ivInput),
+    bars,
     createField("CP (optional)", cp),
     createField("Maximum level", level),
     add,
@@ -94,14 +115,8 @@ export function createIvForm(lines: EvolutionLine[], events: IvFormEvents): IvFo
   const read = (): IvEntry | string => {
     const candidate = candidates.find(({ member }) => member.speciesId === pokemon.value);
     if (!candidate) return "Find your Pokémon first, then enter its IVs.";
-    if (!inputs.every(({ input }) => input.checkValidity())) {
-      const complete = inputs.every(({ input }) => input.value !== "" || input.validity.badInput);
-      return complete
-        ? "IVs are whole numbers from 0 to 15."
-        : "Enter all three IVs. The appraisal in the game shows them as bars from 0 to 15.";
-    }
-    const ivs = { atk: 0, def: 0, hp: 0 };
-    for (const { key, input } of inputs) ivs[key] = input.valueAsNumber;
+    const ivs = parseIvs(ivInput.value);
+    if (typeof ivs === "string") return ivs;
     const { member } = candidate;
     if (!cp.checkValidity()) return "CP is a whole number from 10 up.";
     if (cp.value === "") return { candidate, saved: { speciesId: member.speciesId, ivs } };
@@ -111,10 +126,12 @@ export function createIvForm(lines: EvolutionLine[], events: IvFormEvents): IvFo
     return { candidate, saved: { speciesId: member.speciesId, ivs, cp: cp.valueAsNumber } };
   };
   const goToIvs = () => {
-    first?.input.focus();
-    first?.input.select();
+    ivInput.focus();
+    ivInput.select();
   };
 
+  showBars();
+  ivInput.addEventListener("input", showBars);
   search.addEventListener("input", findPokemon);
   search.addEventListener("keydown", (event) => {
     // Enter would add the Pokémon before its IVs are entered.

@@ -1,11 +1,13 @@
 import { junkPart } from "../logic/junk.ts";
 import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
 import { findBestRaider } from "../logic/raids.ts";
-import { lineLabel } from "../logic/line-label.ts";
+import { lineLabel, lineStages } from "../logic/line-label.ts";
+import { findBestStop } from "../logic/route.ts";
 import { junkRules, type Settings } from "../logic/settings.ts";
 import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
 import { typeName } from "./labels.ts";
 import { createMemberDetails } from "./member-details.ts";
+import { createRoute, goalFor } from "./route.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
 
 /** Names the member behind a badge, for example "Swampert #72". */
@@ -72,7 +74,11 @@ export function createPokemonRow(
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "toggle";
-  toggle.textContent = lineLabel(line);
+  const best = findBestStop(shown, includeShadow, settings.columns);
+  toggle.append(createRoute(lineStages(line), best && goalFor(best.member, best.tier)));
+  // The route leaves out names when there are many branches.
+  toggle.setAttribute("aria-label", lineLabel(line));
+  toggle.title = lineLabel(line);
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", detailsId);
 
