@@ -401,6 +401,17 @@ tbody th {
   border-top: 1px solid var(--border);
 }
 
+.member-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+
+.types {
+  font-size: 0.9rem;
+}
+
 .member-name {
   margin: 0;
   font-size: 1rem;

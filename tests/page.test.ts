@@ -112,6 +112,21 @@ describe("Pokémon tab", () => {
   });
 });
 
+describe("Types", () => {
+  it("tell forms apart in the details, and are not in the table", () => {
+    enter("Search", "ninetales");
+    expect(document.querySelector(".types")).toBeNull();
+    for (const toggle of document.querySelectorAll<HTMLElement>(".toggle")) toggle.click();
+    const types = Object.fromEntries(
+      [...document.querySelectorAll(".member-heading")].map((heading) => [
+        heading.querySelector(".member-name")!.textContent,
+        heading.querySelector(".types")!.textContent,
+      ]),
+    );
+    expect(types).toMatchObject({ Ninetales: "Fire type", "Ninetales (Alolan)": "Ice and Fairy type" });
+  });
+});
+
 describe("My Pokémon tab", () => {
   beforeEach(() => {
     enter("Search", "mudkip");

@@ -721,6 +721,7 @@ Data update date, source attribution, and unofficial-site disclaimer
 Expandable row
 
 Forms that are the best of the line or above D-tier, most useful first. The rest are folded.
+Types of each form, because they tell most forms apart. They are not in the table.
 Ranking position
 PvPoke score
 Tier
@@ -1243,7 +1244,14 @@ Do not create the public repository or publish anything without the owner's appr
 
 Ideas that are not scheduled yet.
 
-The backlog is empty.
+Picture link
+
+Add one link per species to the row details, for example "See pictures on Bulbapedia". It covers forms that share their types, such as Giratina (Altered) and Giratina (Origin).
+
+Link to the species' main page, which usually shows all forms. Build the address from the name or number, and do not fetch the other site's pages automatically.
+Name the site in the link, open it in a new tab, and do not tell it where the visitor came from.
+Check every link once before publishing.
+Do not load pictures from another site, show its pages inside this one, or host artwork. The pictures belong to The Pokémon Company, also when a free download offers them.
 
 Final Project Vision
 

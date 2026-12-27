@@ -90,7 +90,13 @@ function createMember(
   isBest: (column: Column) => boolean,
 ): HTMLElement {
   const section = element("section", "member");
-  section.append(element("h2", "member-name", member.name));
+  const heading = element("div", "member-heading");
+  // Types tell most forms apart, for example Ninetales and Ninetales (Alolan).
+  heading.append(
+    element("h2", "member-name", member.name),
+    element("span", "types", `${member.types.map(typeName).join(" and ")} type`),
+  );
+  section.append(heading);
   const description = describe(member);
   if (description) section.append(element("p", "note", description));
 
