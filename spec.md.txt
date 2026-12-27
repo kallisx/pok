@@ -377,12 +377,14 @@ A hidden column also disappears from the row details, the search answer, the IV 
 
 Junk list
 
-Hiding a column does not change the junk list, because transfers cannot be undone. Two separate choices reduce the protection:
+Hiding a column does not change the junk list, because transfers cannot be undone. A separate choice at the top of the Junk tab does:
 
-Protect the top 100 of Little Cup: on by default. Little Cup has no column.
-Ignore the leagues and raids I have hidden: off by default.
+I keep Pokémon for: Great, Ultra, Master, Raids, and Little Cup. All are chosen by default, and at least one stays chosen.
+With only Raids chosen, Pokémon that are only good in PvP are junk.
+The decisions in My Pokémon follow the same choice. A league that is visible but not chosen still shows its IV ranks.
+Other reasons to keep a Pokémon, such as legendary or strong gym defender, always apply.
 
-The junk panel names everything the user has chosen to ignore. Missing or damaged stored settings mean full protection.
+The Junk tab and My Pokémon name everything the user has left out. Missing or damaged stored settings mean full protection. The two options used before this choice are carried over.
 
 UC9: Compare my own Pokémon
 
@@ -706,7 +708,7 @@ IV evaluator and the list of the user's own Pokémon (UC9). It continues with th
 
 Junk tab
 
-Search text for the game, protection settings, and the table of junk (UC7)
+The choice of what to keep Pokémon for, search text for the game, and the table of junk (UC7)
 
 Help tab
 

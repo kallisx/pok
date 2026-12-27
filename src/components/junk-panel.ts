@@ -1,25 +1,9 @@
-import { COLUMN_NAMES, type JunkRules } from "../logic/settings.ts";
-import { LEAGUES } from "../types/pokemon.ts";
+import type { Settings } from "../logic/settings.ts";
 import { createButton, element } from "./dom.ts";
-
-/** Says what was checked, and names what the user has chosen to leave out. */
-function describeRules({ leagues, raids, littleCup }: JunkRules): string {
-  const uses = (included: boolean) => [
-    ...LEAGUES.filter((league) => leagues.includes(league) === included).map(
-      (league) => `${COLUMN_NAMES[league]} League`,
-    ),
-    ...(littleCup === included ? ["Little Cup"] : []),
-    ...(raids === included ? ["raids"] : []),
-  ];
-  const ignored = uses(false);
-  const checked = `Junk means no known use in ${uses(true).join(", ")}, not even in a single battle role.`;
-  return ignored.length === 0
-    ? checked
-    : `${checked} Your settings ignore ${ignored.join(", ")}, so Pokémon that are only good there are listed as junk.`;
-}
+import { ignoredUses, keptUses } from "./labels.ts";
 
 /** Explains the junk view and offers the text to paste into Pokémon GO. */
-export function createJunkPanel(searchText: string, rules: JunkRules): HTMLElement {
+export function createJunkPanel(searchText: string, settings: Settings): HTMLElement {
   const text = element("textarea");
   text.readOnly = true;
   text.rows = 4;
@@ -40,6 +24,7 @@ export function createJunkPanel(searchText: string, rules: JunkRules): HTMLEleme
   const actions = element("p", "junk-actions");
   actions.append(copy, status);
 
+  const ignored = ignoredUses(settings);
   const panel = element("section", "panel junk-panel");
   panel.append(
     element("h2", "", "Find these in Pokémon GO"),
@@ -48,12 +33,15 @@ export function createJunkPanel(searchText: string, rules: JunkRules): HTMLEleme
       "",
       "Paste this into the search field of your Pokémon storage. It leaves out shiny, Shadow, favorite, lucky, costume, legendary, mythical, Dynamax, XXL, XXS, and 4-star Pokémon, and those with exclusive moves.",
     ),
+    ...(ignored
+      ? [element("p", "ignored", `This includes Pokémon that are only good in ${ignored}.`)]
+      : []),
     text,
     actions,
     element(
       "p",
       "",
-      `Transfers cannot be undone, so look through the results first. ${describeRules(rules)} It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.`,
+      `Transfers cannot be undone, so look through the results first. Junk means no known use in ${keptUses(settings)}. Legendaries, regional exclusives, strong gym defenders, and Pokémon that can Mega Evolve are never listed. It does not consider other special cups, Max Battles, or your collection. The search words work when the game is in English.`,
     ),
   );
   return panel;

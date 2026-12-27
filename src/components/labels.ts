@@ -1,4 +1,4 @@
-import { COLUMN_NAMES } from "../logic/settings.ts";
+import { COLUMN_NAMES, KEEP_USES, type KeepUse, type Settings } from "../logic/settings.ts";
 import type { KeepReason, League, Role } from "../types/pokemon.ts";
 
 export const LEAGUE_NAMES: Record<League, string> = COLUMN_NAMES;
@@ -10,6 +10,24 @@ export const ROLE_NAMES: Record<Role, string> = {
   charger: "charger",
   attacker: "attacker",
 };
+
+const USE_NAMES: Record<KeepUse, string> = {
+  great: "Great League",
+  ultra: "Ultra League",
+  master: "Master League",
+  raid: "raids",
+  little: "Little Cup",
+};
+
+const listUses = (uses: KeepUse[]) =>
+  new Intl.ListFormat("en-GB", { type: "disjunction" }).format(uses.map((use) => USE_NAMES[use]));
+
+/** "Great League or raids": what the user keeps Pokémon for. */
+export const keptUses = ({ keepFor }: Settings) => listUses(keepFor);
+
+/** What the user has chosen to leave out, or nothing. */
+export const ignoredUses = ({ keepFor }: Settings) =>
+  listUses(KEEP_USES.filter((use) => !keepFor.includes(use)));
 
 export const KEEP_LABELS: Record<KeepReason, string> = {
   legendary: "Legendary",

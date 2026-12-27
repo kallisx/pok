@@ -153,8 +153,14 @@ describe("protection against a wrong transfer", () => {
 
   it("lets the user turn that off with the junk list setting", () => {
     const strong = line(member("one", { leagues: tiers("A", "D", "A"), raid }));
-    const plans = plan(strong, both, { ...GREAT_ULTRA, hiddenCanBeJunk: true });
+    const plans = plan(strong, both, { ...GREAT_ULTRA, keepFor: ["great", "ultra", "little"] });
     expect(outcome(plans)["15/15/15"]).toBe("extra");
+  });
+
+  it("gives no league to a Pokémon when the user keeps them only for raids", () => {
+    const strong = line(member("one", { leagues: tiers("A", "D", "A"), raid }));
+    const kinds = plan(strong, both, { ...DEFAULT_SETTINGS, keepFor: ["raid"] }).map(({ verdict }) => verdict.kind);
+    expect(kinds).toEqual(["keep", "extra", "extra"]);
   });
 
   it("leaves rare ones to the user, but one Mega candidate is enough", () => {
@@ -196,7 +202,8 @@ describe("real data", () => {
     ["everything shown", DEFAULT_SETTINGS, 50],
     ["Great and Ultra only", GREAT_ULTRA, 50],
     ["no XL Candy", DEFAULT_SETTINGS, 40],
-    ["hidden leagues ignored", { ...GREAT_ULTRA, hiddenCanBeJunk: true, protectLittleCup: false }, 50],
+    ["Great and Ultra only, for both", { ...GREAT_ULTRA, keepFor: ["great", "ultra"] }, 50],
+    ["raids only, with all columns", { ...DEFAULT_SETTINGS, keepFor: ["raid"] }, 50],
   ])("agrees with the junk list about the only one of its kind: %s", (_, settings, cap) => {
     const wrong = lines.flatMap((one) =>
       one.members

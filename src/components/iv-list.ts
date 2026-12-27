@@ -13,7 +13,7 @@ import { COLUMN_NAMES, visibleLeagues, type Settings } from "../logic/settings.t
 import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
 import { createButton, element } from "./dom.ts";
 import { createIvBars } from "./iv-bars.ts";
-import { KEEP_LABELS, LEAGUE_NAMES } from "./labels.ts";
+import { ignoredUses, KEEP_LABELS, LEAGUE_NAMES } from "./labels.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
 export interface IvList {
@@ -194,6 +194,10 @@ export function createIvList(
         element("h2", "", `My Pokémon (${collection.pokemon.length})`),
         ...groups.map((group) => createGroupTable(group, leagues, onRemove)),
       );
+      const ignored = ignoredUses(settings);
+      if (ignored) {
+        list.append(element("p", "ignored", `Can go includes Pokémon that are only good in ${ignored}, because of your choice on the Junk tab.`));
+      }
       const unknown = collection.pokemon.length - plans.length;
       if (unknown > 0) {
         list.append(element("p", "note", `${unknown} saved Pokémon cannot be shown, because the current data does not include them.`));

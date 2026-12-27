@@ -1,5 +1,4 @@
 import {
-  LEAGUES,
   type BaseStats,
   type EvolutionLine,
   type KeepReason,
@@ -199,7 +198,9 @@ function planGroup(line: EvolutionLine, copies: Copy[], maxLevel: number, settin
   const leagues = visibleLeagues(settings);
   const rules = junkRules(settings);
   const members = new Set(copies.flatMap(({ reachable }) => reachable));
-  const uses = findUses(line, members, leagues, maxLevel).slice(0, MAX_USES);
+  // A visible league that the user does not keep Pokémon for is only informative.
+  const played = leagues.filter((league) => rules.leagues.includes(league));
+  const uses = findUses(line, members, played, maxLevel).slice(0, MAX_USES);
   const assigned = assignUses(copies, uses, maxLevel);
   const spare = copies.filter((copy) => !assigned.has(copy));
 
@@ -207,8 +208,7 @@ function planGroup(line: EvolutionLine, copies: Copy[], maxLevel: number, settin
   const keep = (copy: Copy, use: League | "raid") => kept.set(copy, [...(kept.get(copy) ?? []), use]);
 
   // Whatever protects a species from the junk list also keeps the best one here.
-  const shielded = LEAGUES.filter((league) => leagues.includes(league) || rules.leagues.includes(league));
-  const others = findUses(line, members, shielded, Math.max(maxLevel, 50)).filter(
+  const others = findUses(line, members, rules.leagues, Math.max(maxLevel, 50)).filter(
     ({ league, target }) => !uses.some((use) => use.league === league && use.target === target),
   );
   for (const { league, target } of others) {
@@ -249,7 +249,7 @@ function planGroup(line: EvolutionLine, copies: Copy[], maxLevel: number, settin
         (!someKept || ALWAYS_CHECK.includes(reason)),
     );
     const isIncomplete = copy.reachable.some((member) =>
-      LEAGUES.some((league) => member.leagues[league].status === "missing"),
+      rules.leagues.some((league) => member.leagues[league].status === "missing"),
     );
     return reasons.length > 0 || isIncomplete ? { kind: "check", reasons } : { kind: "extra" };
   };

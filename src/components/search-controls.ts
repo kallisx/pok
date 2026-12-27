@@ -63,7 +63,7 @@ function limitToColumns(
  */
 export function createSearchControls(
   show: ViewOptions["show"],
-  fields: SettingsFields,
+  fields: SettingsFields | undefined,
   onChange: () => void,
 ): SearchControls {
   const [searchLabel, search] = createSearchField("Search", "Name or Pokédex number");
@@ -82,9 +82,8 @@ export function createSearchControls(
   const filters = element("div", "panel filters");
   filters.id = `filters-${show}`;
   filters.hidden = true;
-  filters.append(choices, fields.element);
+  filters.append(choices, ...(fields ? [fields.element] : []));
 
-  // The junk list also has its protection settings there.
   const name = show === "all" ? "Filters" : "Options";
   const toggle = createButton(name, () => {
     filters.hidden = !filters.hidden;
@@ -110,7 +109,7 @@ export function createSearchControls(
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("input", (event) => {
     // The settings report their own changes.
-    if (fields.element.contains(event.target as Node)) return;
+    if (fields?.element.contains(event.target as Node)) return;
     showCount();
     onChange();
   });
@@ -126,7 +125,7 @@ export function createSearchControls(
       includeShadow: shadow.input.checked,
     }),
     update(settings) {
-      fields.update(settings);
+      fields?.update(settings);
       limitToColumns(league, LEAGUE_CHOICES, settings.columns);
       limitToColumns(sort, SORT_CHOICES, settings.columns);
       hiddenColumns = COLUMNS.length - settings.columns.length;

@@ -10,7 +10,7 @@ import { createSearchControls } from "./search-controls.ts";
 import { createSearchSummary } from "./search-summary.ts";
 import {
   createColumnFields,
-  createProtectionFields,
+  createKeepFields,
   type SettingsFields,
 } from "./settings-fields.ts";
 
@@ -29,7 +29,7 @@ type OnSettings = (changed: Partial<Settings>) => void;
 
 interface ListParts {
   show: ViewOptions["show"];
-  fields: SettingsFields;
+  fields?: SettingsFields;
   nothingFound: string;
   /** Above the search field. */
   intro?: HTMLElement;
@@ -83,10 +83,12 @@ export function createPokemonView(lines: EvolutionLine[], onSettings: OnSettings
 }
 
 export function createJunkView(lines: EvolutionLine[], onSettings: OnSettings): View {
+  const keepFields = createKeepFields(onSettings);
+  const panel = element("div");
   const intro = element("div");
+  intro.append(keepFields.element, panel);
   const list = createListView(lines, {
     show: "junk",
-    fields: createProtectionFields(onSettings),
     nothingFound: "Nothing on the junk list matches.",
     intro,
     answer: () => [],
@@ -94,8 +96,8 @@ export function createJunkView(lines: EvolutionLine[], onSettings: OnSettings): 
   return {
     element: list.element,
     update(settings) {
-      const rules = junkRules(settings);
-      intro.replaceChildren(createJunkPanel(junkSearchText(lines, rules), rules));
+      keepFields.update(settings);
+      panel.replaceChildren(createJunkPanel(junkSearchText(lines, junkRules(settings)), settings));
       list.update(settings);
     },
   };

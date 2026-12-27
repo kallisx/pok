@@ -177,16 +177,33 @@ describe("Junk tab", () => {
     expect(texts(".junk-members")).toHaveLength(document.querySelectorAll(".line").length);
   });
 
-  it("changes only when protection is turned off, not when a column is hidden", () => {
+  it("follows what the user keeps Pokémon for, not the visible columns", () => {
     open("#junk");
     const before = searchText();
     open("#pokemon");
     labelled("Raids").click();
     open("#junk");
     expect(searchText()).toBe(before);
-    labelled("Ignore the leagues and raids I have hidden (Raids)").click();
+    expect(document.querySelector(".ignored")).toBeNull();
+    labelled("Raids").click();
     expect(searchText().length).toBeGreaterThan(before.length);
-    expect($(".junk-panel").textContent).toContain("Your settings ignore raids");
+    expect($(".ignored").textContent).toBe("This includes Pokémon that are only good in raids.");
+  });
+});
+
+describe("Raids only", () => {
+  it("changes the junk list and My Pokémon, and is remembered", async () => {
+    open("#junk");
+    for (const use of ["Great", "Ultra", "Master", "Little Cup"]) labelled(use).click();
+    expect(labelled("Raids").disabled).toBe(true);
+    enter("Search", "azumarill");
+    expect(lineNames()).toHaveLength(1);
+    await load();
+    open("#my-pokemon");
+    enter("Find", "azumarill");
+    addPokemon(0, 15, 15);
+    expect(decisions()).toEqual(["Can go"]);
+    expect($(".iv-list .ignored").textContent).toContain("Great League");
   });
 });
 

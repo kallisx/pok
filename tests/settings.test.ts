@@ -41,17 +41,18 @@ describe("junk protection", () => {
     expect(junkWith({ columns: ["great"] })).toEqual([]);
   });
 
-  it("drops for hidden leagues and raids only when asked", () => {
-    expect(junkWith({ columns: ["great", "ultra", "raid"], hiddenCanBeJunk: true })).toEqual(["master"]);
-    expect(junkWith({ columns: ["great"], hiddenCanBeJunk: true })).toEqual(["master", "raid"]);
+  it("drops for whatever the user does not keep Pokémon for", () => {
+    expect(junkWith({ keepFor: ["great", "ultra", "raid", "little"] })).toEqual(["master"]);
+    expect(junkWith({ keepFor: ["great", "little"] })).toEqual(["master", "raid"]);
+    expect(junkWith({ keepFor: ["raid"] })).toEqual(["master", "little"]);
   });
 
   it("can leave out Little Cup without losing other reasons to keep", () => {
-    expect(junkWith({ protectLittleCup: false })).toEqual(["little"]);
+    expect(junkWith({ keepFor: ["great", "ultra", "master", "raid"] })).toEqual(["little"]);
   });
 
   it("applies to the search text too", () => {
-    const rules = junkRules({ ...DEFAULT_SETTINGS, protectLittleCup: false });
+    const rules = junkRules({ ...DEFAULT_SETTINGS, keepFor: ["great", "ultra", "master", "raid"] });
     expect(junkSearchText(all, rules)).toMatch(/^2&/);
     expect(junkSearchText(all)).toBe("");
   });
@@ -59,16 +60,24 @@ describe("junk protection", () => {
 
 describe("stored settings", () => {
   it("survive a round trip", () => {
-    const settings: Settings = { columns: ["great", "raid"], protectLittleCup: false, hiddenCanBeJunk: true };
+    const settings: Settings = { columns: ["great", "raid"], keepFor: ["ultra", "little"] };
     expect(parseSettings(JSON.stringify(settings))).toEqual(settings);
   });
 
-  it.each([null, "", "{broken", "null", "5", "[]", '{"columns":[]}', '{"columns":["x"]}'])(
+  it.each([null, "", "{broken", "null", "5", "[]", '{"columns":[]}', '{"columns":["x"]}', '{"keepFor":[]}', '{"keepFor":"raid"}', '{"keepFor":["raid","x"]}'])(
     "fall back to full protection for %s",
     (text) => {
       expect(parseSettings(text)).toEqual(DEFAULT_SETTINGS);
     },
   );
+
+  it.each([
+    [{ columns: ["raid"], protectLittleCup: true, hiddenCanBeJunk: false }, ["great", "ultra", "master", "raid", "little"]],
+    [{ columns: ["great", "ultra"], protectLittleCup: true, hiddenCanBeJunk: true }, ["great", "ultra", "little"]],
+    [{ columns: ["raid"], protectLittleCup: false, hiddenCanBeJunk: true }, ["raid"]],
+  ])("carry over the earlier options %j", (old, keepFor) => {
+    expect(parseSettings(JSON.stringify(old)).keepFor).toEqual(keepFor);
+  });
 
   it("restore the display order and ignore unknown columns", () => {
     expect(parseSettings('{"columns":["raid","x","great"]}').columns).toEqual(["great", "raid"]);

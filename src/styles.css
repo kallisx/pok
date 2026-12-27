@@ -474,6 +474,22 @@ tbody th {
   resize: vertical;
 }
 
+.keep-for .note {
+  flex-basis: 100%;
+}
+
+.keep-for legend {
+  float: left;
+  width: 100%;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ignored {
+  font-weight: 600;
+}
+
 .junk-actions {
   display: flex;
   align-items: center;
