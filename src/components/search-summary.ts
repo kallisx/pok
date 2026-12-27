@@ -3,7 +3,7 @@ import { isRaidWorthy } from "../logic/raids.ts";
 import { bestRoles, findBestSpecialty } from "../logic/roles.ts";
 import { visibleLeagues, type Settings } from "../logic/settings.ts";
 import { LEAGUES, type PokemonPvPData } from "../types/pokemon.ts";
-import { LEAGUE_NAMES, ROLE_NAMES } from "./member-details.ts";
+import { LEAGUE_NAMES, ROLE_NAMES } from "./labels.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
 function createRecommendation(advice: Advice, { target, results }: Recommendation): HTMLElement {
@@ -42,7 +42,7 @@ function describeOtherUses(member: PokemonPvPData, settings: Settings): string {
 /** One shared card, because some Pokémon have many weak forms. */
 function createNotRecommended(advice: Advice[], settings: Settings): HTMLElement {
   const section = document.createElement("section");
-  section.className = "advice";
+  section.className = "panel";
   const heading = document.createElement("h2");
   const leagues = visibleLeagues(settings);
   heading.textContent =
@@ -60,7 +60,7 @@ function createNotRecommended(advice: Advice[], settings: Settings): HTMLElement
 
 function createAdvice(advice: Advice): HTMLElement {
   const section = document.createElement("section");
-  section.className = "advice";
+  section.className = "panel";
 
   const heading = document.createElement("h2");
   heading.textContent = advice.member.name;

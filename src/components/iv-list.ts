@@ -11,20 +11,14 @@ import { verdictFor } from "../logic/iv-evaluation.ts";
 import { reachableMembers } from "../logic/line-ranking.ts";
 import { COLUMN_NAMES, visibleLeagues, type Settings } from "../logic/settings.ts";
 import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
-import { KEEP_LABELS, LEAGUE_NAMES } from "./member-details.ts";
+import { createButton, element } from "./dom.ts";
+import { KEEP_LABELS, LEAGUE_NAMES } from "./labels.ts";
 import { createTierBadge } from "./tier-badge.ts";
 
 export interface IvList {
   element: HTMLElement;
   /** Shows the group of the selected Pokémon first. */
   show(collection: Collection, settings: Settings, selectedId: string): void;
-}
-
-function element(tag: string, className: string, text = ""): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
 }
 
 export const formatPercent = (percent: number) =>
@@ -113,11 +107,11 @@ function createGroupTable(
   const title = roots.map(({ name }) => name).join(" / ");
   section.append(element("h3", "member-name", title));
 
-  const table = element("table", "iv-table") as HTMLTableElement;
+  const table = element("table", "iv-table");
   table.style.setProperty("--leagues", String(leagues.length));
   const header = table.createTHead().insertRow();
   const addHeader = (text: string, className = "") => {
-    const cell = element("th", className, text) as HTMLTableCellElement;
+    const cell = element("th", className, text);
     cell.scope = "col";
     header.append(cell);
     return cell;
@@ -139,14 +133,14 @@ function createGroupTable(
   for (const plan of group.plans) body.append(createRow(plan));
   section.append(table);
   const moves = describeMoves(group);
-  if (moves) section.append(element("p", "member-notes", moves));
+  if (moves) section.append(element("p", "note", moves));
   return section;
 
   function createRow({ saved, member, prospects, verdict }: Plan): HTMLElement {
-    const row = document.createElement("tr");
+    const row = element("tr");
     row.dataset["verdict"] = verdict.kind;
     const { atk, def, hp } = saved.ivs;
-    const name = element("th", "iv-values", `${atk}/${def}/${hp}`) as HTMLTableCellElement;
+    const name = element("th", "iv-values", `${atk}/${def}/${hp}`);
     name.scope = "row";
     if (saved.cp !== undefined) name.append(element("span", "rank", `CP ${saved.cp}`));
     if (member.name !== title) name.append(element("span", "rank", member.name));
@@ -155,12 +149,12 @@ function createGroupTable(
     const [label, detail] = describeVerdict(verdict, leagues);
     action.append(element("strong", "", label), element("span", "rank", detail));
 
-    const remove = element("button", "iv-remove", "×") as HTMLButtonElement;
+    const remove = element("button", "iv-remove", "×");
     remove.type = "button";
     remove.title = "Remove from the list";
     remove.setAttribute("aria-label", `Remove ${member.name} ${describeSaved(saved)} from the list`);
     remove.addEventListener("click", () => onRemove([saved]));
-    const removeCell = document.createElement("td");
+    const removeCell = element("td");
     removeCell.append(remove);
 
     row.append(name, ...prospects.map((prospect, index) => createCell(prospect, usual[index])), action, removeCell);
@@ -196,18 +190,17 @@ export function createIvList(
       );
       const unknown = collection.pokemon.length - plans.length;
       if (unknown > 0) {
-        list.append(element("p", "member-notes", `${unknown} saved Pokémon cannot be shown, because the current data does not include them.`));
+        list.append(element("p", "note", `${unknown} saved Pokémon cannot be shown, because the current data does not include them.`));
       }
       if (extras.length > 0) {
-        const clear = element("button", "button", `Remove the ${extras.length} that can go from this list`) as HTMLButtonElement;
-        clear.type = "button";
-        clear.addEventListener("click", () => onRemove(extras));
-        list.append(clear);
+        list.append(
+          createButton(`Remove the ${extras.length} that can go from this list`, () => onRemove(extras)),
+        );
       }
       list.append(
         element(
           "p",
-          "member-notes",
+          "note",
           "Can go means that you have a better one for every use, or that the species has no known use. Each league gets a different Pokémon, because one that is powered up for Ultra League is too strong for Great League. The list only knows the IVs and CP you enter. Before a transfer, which cannot be undone, check for shiny, lucky, and costume Pokémon and exclusive moves. The list is saved in this browser only.",
         ),
       );

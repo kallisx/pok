@@ -35,17 +35,14 @@ h1 {
   line-height: 1.2;
 }
 
-p.source,
-header p {
-  margin: 0.25rem 0 1rem;
-  color: var(--muted);
-}
-
 p.source {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 header p.disclaimer {
+  margin: 0.5rem 0 0.75rem;
   padding: 0.5rem 0.8rem;
   border-left: 4px solid var(--tier-c);
   background: var(--surface);
@@ -57,6 +54,34 @@ a {
   color: inherit;
 }
 
+nav {
+  display: flex;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+nav a {
+  padding: 0.6rem 1rem;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a[aria-current] {
+  border-color: var(--tier-a);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -65,7 +90,7 @@ a {
   margin-bottom: 1rem;
 }
 
-.controls label {
+.field {
   display: grid;
   gap: 0.25rem;
   color: var(--muted);
@@ -74,14 +99,6 @@ a {
 
 .controls .search {
   flex: 1 1 14rem;
-}
-
-.controls .checkbox {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.5rem;
 }
 
 .controls input[type="search"],
@@ -98,18 +115,7 @@ a {
   font-size: 1rem;
 }
 
-.controls input[type="checkbox"] {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--tier-a);
-}
-
-.controls :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.advice {
+.panel {
   margin-bottom: 0.75rem;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--border);
@@ -117,7 +123,7 @@ a {
   background: var(--surface);
 }
 
-.advice h2 {
+.panel h2 {
   margin: 0;
   font-size: 1rem;
 }
@@ -230,11 +236,6 @@ tbody th {
   transform: rotate(90deg);
 }
 
-.toggle:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
 .details td {
   padding: 0;
   background: var(--surface);
@@ -253,7 +254,7 @@ tbody th {
   font-size: 1rem;
 }
 
-.member-notes {
+.note {
   margin: 0.1rem 0 0;
   color: var(--muted);
   font-size: 0.8rem;
@@ -327,8 +328,7 @@ tbody th {
   gap: 0.75rem;
 }
 
-.button,
-.junk-panel button {
+.button {
   min-height: 2.5rem;
   padding: 0 1rem;
   border: 1px solid var(--border);
@@ -339,23 +339,16 @@ tbody th {
   cursor: pointer;
 }
 
-.button:focus-visible,
-.iv-remove:focus-visible,
-.junk-panel :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.settings fieldset {
+fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin: 0.75rem 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
-.settings legend {
+legend {
   padding: 0;
   color: var(--muted);
   font-size: 0.85rem;
@@ -375,28 +368,36 @@ tbody th {
   accent-color: var(--tier-a);
 }
 
-.settings :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.settings > summary,
-.iv-panel > summary {
-  font-weight: 600;
+.panel > summary,
+.other-forms > summary {
   cursor: pointer;
 }
 
-.iv-panel summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+.help {
+  max-width: 42rem;
 }
 
-.iv-controls {
-  margin-block: 0.75rem;
+.help h2 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
 }
 
-.controls.iv-controls input[type="number"],
-.controls.iv-controls select {
+.help p {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--muted);
+}
+
+.other-forms > summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.other-forms .member {
+  padding-inline: 0;
+}
+
+.filters .controls input,
+.filters .controls select {
   background: var(--bg);
 }
 
@@ -431,8 +432,13 @@ tbody th {
   margin-top: 0.75rem;
 }
 
-.iv-list > .member-notes {
+.iv-list > .note {
   margin-top: 0.75rem;
+}
+
+.iv-list h2 {
+  margin: 0;
+  font-size: 1.1rem;
 }
 
 .iv-group {
@@ -446,6 +452,7 @@ tbody th {
 
 .iv-table thead th {
   position: static;
+  background: none;
 }
 
 .iv-table .iv-rank {
@@ -491,11 +498,7 @@ tr[data-verdict="extra"] .iv-action strong { color: var(--tier-d); }
   cursor: pointer;
 }
 
-.iv-single > summary {
-  cursor: pointer;
-}
-
-.iv-panel .member {
+.iv-single .member {
   padding-inline: 0;
 }
 
@@ -572,11 +575,18 @@ footer {
     display: inline;
   }
 
-  .controls label:not(.search, .checkbox) {
+  nav a {
+    flex: 1 1 auto;
+    padding-inline: 0.25rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .field:not(.search) {
     flex: 1 1 8rem;
   }
 
-  .controls.iv-controls label:has(input) {
+  .iv-controls .field:has(input) {
     flex: 1 1 5rem;
   }
 

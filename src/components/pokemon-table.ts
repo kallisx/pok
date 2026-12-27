@@ -13,10 +13,10 @@ function createHeader(label: string, className: string): HTMLTableCellElement {
 
 export interface PokemonTable {
   element: HTMLTableElement;
-  show(lines: EvolutionLine[], view: Pick<ViewOptions, "show" | "includeShadow" | "settings">): void;
+  show(lines: EvolutionLine[], view: Pick<ViewOptions, "includeShadow" | "settings">): void;
 }
 
-export function createPokemonTable(): PokemonTable {
+export function createPokemonTable(markJunk: boolean): PokemonTable {
   const table = document.createElement("table");
 
   const caption = table.createCaption();
@@ -31,20 +31,20 @@ export function createPokemonTable(): PokemonTable {
 
   return {
     element: table,
-    show(lines, { show, includeShadow, settings }) {
+    show(lines, { includeShadow, settings }) {
       headerRow.replaceChildren(
         createHeader("#", "dex"),
         createHeader("Evolution line", ""),
         ...settings.columns.map((column) => createHeader(COLUMN_NAMES[column], "league")),
       );
 
-      const key = JSON.stringify([show, includeShadow, settings]);
+      const key = JSON.stringify([includeShadow, settings]);
       const cache = caches.get(key) ?? new Map<string, HTMLElement[]>();
       caches.set(key, cache);
       const rows = lines.flatMap((line) => {
         let pair = cache.get(line.lineId);
         if (!pair) {
-          pair = createPokemonRow(line, includeShadow, show === "junk", settings);
+          pair = createPokemonRow(line, includeShadow, markJunk, settings);
           cache.set(line.lineId, pair);
         }
         return pair;

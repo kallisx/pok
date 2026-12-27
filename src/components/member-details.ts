@@ -1,41 +1,14 @@
+import { arrangeDetails } from "../logic/details.ts";
 import { findBestBuild, type Build } from "../logic/iv.ts";
-import { findBestMember } from "../logic/line-ranking.ts";
-import { findBestRaider } from "../logic/raids.ts";
 import { bestRoles, findSpecialty, type RoleResult } from "../logic/roles.ts";
-import { COLUMN_NAMES, type Column } from "../logic/settings.ts";
-import {
-  LEAGUES,
-  type EvolutionLine,
-  type KeepReason,
-  type League,
-  type PokemonPvPData,
-  type Role,
-} from "../types/pokemon.ts";
+import type { Column } from "../logic/settings.ts";
+import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
+import { element } from "./dom.ts";
+import { KEEP_LABELS, LEAGUE_NAMES, ROLE_NAMES, typeName } from "./labels.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
-
-export const LEAGUE_NAMES: Record<League, string> = COLUMN_NAMES;
-
-export const ROLE_NAMES: Record<Role, string> = {
-  lead: "lead",
-  closer: "closer",
-  switch: "safe switch",
-  charger: "charger",
-  attacker: "attacker",
-};
-
-function element(tag: string, className: string, text = ""): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 /** Level cap for the best IVs. The IV evaluator offers other caps. */
 const MAX_LEVEL = 50;
-
-export function typeName(type: string): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
 
 function formatBestIvs({ ivs, level, cp }: Build): string {
   return `Best IVs: ${ivs.atk}/${ivs.def}/${ivs.hp}, level ${level}, CP ${cp}`;
@@ -97,19 +70,6 @@ function createResult(
   return result;
 }
 
-export const KEEP_LABELS: Record<KeepReason, string> = {
-  legendary: "Legendary",
-  mythical: "Mythical",
-  "ultra-beast": "Ultra Beast",
-  "region-exclusive": "Found only in some regions",
-  mega: "Can Mega Evolve or undergo Primal Reversion",
-  "future-evolution": "Has an evolution or form that is not released yet",
-  "event-evolution": "May evolve into a regional form during special events",
-  "gym-defender": "Strong gym defender",
-  "little-cup": "Top 100 in Little Cup",
-  "hard-to-find": "Hard to find",
-};
-
 function describe(member: PokemonPvPData): string {
   const notes: string[] = [];
   notes.push(...(member.keep ?? []).map((reason) => KEEP_LABELS[reason]));
@@ -124,40 +84,44 @@ function describe(member: PokemonPvPData): string {
   return notes.join(". ");
 }
 
+function createMember(
+  member: PokemonPvPData,
+  columns: readonly Column[],
+  isBest: (column: Column) => boolean,
+): HTMLElement {
+  const section = element("section", "member");
+  section.append(element("h2", "member-name", member.name));
+  const description = describe(member);
+  if (description) section.append(element("p", "note", description));
+
+  const results = element("div", "results");
+  results.append(
+    ...columns.map((column) =>
+      column === "raid"
+        ? createRaidResult(member, isBest(column))
+        : createResult(column, member, isBest(column)),
+    ),
+  );
+  section.append(results);
+  return section;
+}
+
 export function createMemberDetails(
   line: EvolutionLine,
   includeShadow: boolean,
   columns: readonly Column[],
 ): HTMLElement {
+  const { best, main, rest } = arrangeDetails(line, includeShadow, columns);
+  const create = (member: PokemonPvPData) =>
+    createMember(member, columns, (column) => line.members.length > 1 && best.get(column) === member);
+
   const details = element("div", "members");
-  const leagues = LEAGUES.filter((league) => columns.includes(league));
-  const best = Object.fromEntries(
-    leagues.map((league) => [league, findBestMember(line, league, includeShadow)?.member]),
-  );
-
-  const bestRaider = findBestRaider(line, includeShadow)?.member;
-
-  for (const member of line.members) {
-    const section = element("section", "member");
-    section.append(element("h2", "member-name", member.name));
-    const description = describe(member);
-    if (description) section.append(element("p", "member-notes", description));
-
-    const results = element("div", "results");
-    results.append(
-      ...leagues.map((league) =>
-        createResult(
-          league,
-          member,
-          line.members.length > 1 && best[league] === member,
-        ),
-      ),
-    );
-    if (columns.includes("raid")) {
-      results.append(createRaidResult(member, line.members.length > 1 && bestRaider === member));
-    }
-    section.append(results);
-    details.append(section);
+  details.append(...main.map(create));
+  if (rest.length > 0) {
+    const others = element("details", "member other-forms");
+    const names = rest.map(({ name }) => name).join(", ");
+    others.append(element("summary", "", `Without a good result: ${names}`), ...rest.map(create));
+    details.append(others);
   }
   return details;
 }

@@ -691,28 +691,34 @@ Layout
 Header
 
 Application name
-Data update date
-Data source attribution and unofficial-site disclaimer
+Notice that results may be incorrect
+Tabs: Pokémon, My Pokémon, Junk, and Help. The address names the tab, so links and the Back button work.
 
-Controls
+Pokémon tab
 
-Search field
-League filter
-Minimum-tier selector
-Sorting selector
-Shadow Pokémon toggle
+Search field, with the answer right under it
+Filters button for the league, minimum tier, sorting, Shadow toggle, and visible columns. It shows how many are active.
+Main table: Pokédex number, evolution line, Great, Ultra, and Master League, and Raids
 
-Main table
+My Pokémon tab
 
-Pokédex number
-Evolution line
-Great League
-Ultra League
-Master League
+IV evaluator and the list of the user's own Pokémon (UC9). It continues with the Pokémon that was searched for.
+
+Junk tab
+
+Search text for the game, protection settings, and the table of junk (UC7)
+
+Help tab
+
+Explains tiers, battle roles, raid ratings, and where the user's data is saved
+
+Footer
+
+Data update date, source attribution, and unofficial-site disclaimer
 
 Expandable row
 
-Individual Pokémon and evolutions
+Forms that are the best of the line or above D-tier, most useful first. The rest are folded.
 Ranking position
 PvPoke score
 Tier
@@ -1062,6 +1068,11 @@ Display IV rank alongside species tier.
 Deliverable: Integrated Pokémon PvP and IV evaluator.
 
 13. Testing Requirements
+Page
+
+Automatic tests click through the real page with the real data in a simulated browser (jsdom, used only for testing).
+They do not check the layout, so look at the page on desktop and mobile before publishing.
+
 Data correctness
 
 Verify:

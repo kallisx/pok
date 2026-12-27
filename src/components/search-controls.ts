@@ -1,21 +1,20 @@
 import type { ViewOptions } from "../logic/filters.ts";
-import { COLUMNS, type Column } from "../logic/settings.ts";
+import { COLUMNS, type Settings } from "../logic/settings.ts";
+import { createButton, createCheckbox, createField, createSearchField, element } from "./dom.ts";
+import type { SettingsFields } from "./settings-fields.ts";
 
-/** What this form controls. The settings panel provides the rest. */
+/** What this form controls itself. */
 export type SearchOptions = Omit<ViewOptions, "settings">;
 
 export interface SearchControls {
   element: HTMLFormElement;
-  /** Offers only visible columns for filtering and sorting, and calls onChange. */
-  setColumns(columns: readonly Column[]): void;
+  read(): SearchOptions;
+  /** Offers only visible columns for filtering and sorting. */
+  update(settings: Settings): void;
 }
 
 type Choice<T extends string> = [value: T, label: string];
 
-const SHOW_CHOICES: Choice<ViewOptions["show"]>[] = [
-  ["all", "All Pokémon"],
-  ["junk", "Junk only"],
-];
 const LEAGUE_CHOICES: Choice<ViewOptions["league"]>[] = [
   ["any", "Any league"],
   ["great", "Great"],
@@ -38,16 +37,8 @@ const SORT_CHOICES: Choice<ViewOptions["sort"]>[] = [
   ["raid", "Raid rank"],
 ];
 
-function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
-  const label = document.createElement("label");
-  const caption = document.createElement("span");
-  caption.textContent = text;
-  label.append(caption, control);
-  return label;
-}
-
 function createSelect<T extends string>(choices: Choice<T>[]): HTMLSelectElement {
-  const select = document.createElement("select");
+  const select = element("select");
   select.append(...choices.map(([value, label]) => new Option(label, value)));
   return select;
 }
@@ -66,58 +57,80 @@ function limitToColumns(
   if (offered.some(([choice]) => choice === value)) select.value = value;
 }
 
-/** Calls onChange after every edit. The first choice of each list is the default. */
-export function createSearchControls(onChange: (options: SearchOptions) => void): SearchControls {
-  const search = document.createElement("input");
-  search.type = "search";
-  search.placeholder = "Name or Pokédex number";
-  search.autocomplete = "off";
-  search.spellcheck = false;
-
-  const show = createSelect(SHOW_CHOICES);
+/**
+ * A search field, with everything else behind a button. Calls onChange
+ * after every edit. The first choice of each list is the default.
+ */
+export function createSearchControls(
+  show: ViewOptions["show"],
+  fields: SettingsFields,
+  onChange: () => void,
+): SearchControls {
+  const [searchLabel, search] = createSearchField("Search", "Name or Pokédex number");
   const league = createSelect(LEAGUE_CHOICES);
   const minTier = createSelect(TIER_CHOICES);
   const sort = createSelect(SORT_CHOICES);
-  const shadow = document.createElement("input");
-  shadow.type = "checkbox";
+  const shadow = createCheckbox("Include Shadow");
 
-  const searchLabel = createLabel("Search", search);
-  searchLabel.className = "search";
-  const shadowLabel = createLabel("Include Shadow", shadow);
-  shadowLabel.className = "checkbox";
+  const choices = element("div", "controls");
+  // The junk list has its own rule, so a minimum tier would not make sense there.
+  if (show === "all") {
+    choices.append(createField("League or raids", league), createField("Minimum tier", minTier));
+  }
+  choices.append(createField("Sort by", sort), shadow.label);
 
-  const form = document.createElement("form");
-  form.className = "controls";
+  const filters = element("div", "panel filters");
+  filters.id = `filters-${show}`;
+  filters.hidden = true;
+  filters.append(choices, fields.element);
+
+  // The junk list also has its protection settings there.
+  const name = show === "all" ? "Filters" : "Options";
+  const toggle = createButton(name, () => {
+    filters.hidden = !filters.hidden;
+    toggle.setAttribute("aria-expanded", String(!filters.hidden));
+  });
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", filters.id);
+
+  const bar = element("div", "controls");
+  bar.append(searchLabel, toggle);
+  const form = element("form");
   form.setAttribute("role", "search");
-  form.append(
-    searchLabel,
-    createLabel("Show", show),
-    createLabel("League or raids", league),
-    createLabel("Minimum tier", minTier),
-    createLabel("Sort by", sort),
-    shadowLabel,
-  );
+  form.append(bar, filters);
+
+  let hiddenColumns = 0;
+  /** Filters that are out of sight should not be forgotten. */
+  const showCount = () => {
+    const changed = [league, minTier, sort].filter((select) => select.selectedIndex > 0).length;
+    const active = changed + Number(shadow.input.checked) + (show === "all" ? hiddenColumns : 0);
+    toggle.textContent = active > 0 ? `${name} (${active})` : name;
+  };
 
   form.addEventListener("submit", (event) => event.preventDefault());
-  const report = () => {
-    // These two only define the minimum tier, which the junk view does not use.
-    league.disabled = minTier.disabled = show.value === "junk";
-    onChange({
+  form.addEventListener("input", (event) => {
+    // The settings report their own changes.
+    if (fields.element.contains(event.target as Node)) return;
+    showCount();
+    onChange();
+  });
+
+  return {
+    element: form,
+    read: () => ({
       query: search.value,
-      show: show.value as ViewOptions["show"],
+      show,
       league: league.value as ViewOptions["league"],
       minTier: minTier.value as ViewOptions["minTier"],
       sort: sort.value as ViewOptions["sort"],
-      includeShadow: shadow.checked,
-    });
-  };
-  form.addEventListener("input", report);
-  return {
-    element: form,
-    setColumns(columns) {
-      limitToColumns(league, LEAGUE_CHOICES, columns);
-      limitToColumns(sort, SORT_CHOICES, columns);
-      report();
+      includeShadow: shadow.input.checked,
+    }),
+    update(settings) {
+      fields.update(settings);
+      limitToColumns(league, LEAGUE_CHOICES, settings.columns);
+      limitToColumns(sort, SORT_CHOICES, settings.columns);
+      hiddenColumns = COLUMNS.length - settings.columns.length;
+      showCount();
     },
   };
 }

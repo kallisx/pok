@@ -2,14 +2,10 @@ import { junkPart } from "../logic/junk.ts";
 import { fallbackRanking, findBestMember } from "../logic/line-ranking.ts";
 import { findBestRaider } from "../logic/raids.ts";
 import { lineLabel } from "../logic/line-label.ts";
-import {
-  type EvolutionLine,
-  type League,
-  type PokemonPvPData,
-} from "../types/pokemon.ts";
 import { junkRules, type Settings } from "../logic/settings.ts";
+import type { EvolutionLine, League, PokemonPvPData } from "../types/pokemon.ts";
+import { typeName } from "./labels.ts";
 import { createMemberDetails } from "./member-details.ts";
-import { typeName } from "./member-details.ts";
 import { createRaidBadge, createTierBadge } from "./tier-badge.ts";
 
 /** Names the member behind a badge, for example "Swampert #72". */
@@ -64,7 +60,7 @@ export function createPokemonRow(
   settings: Settings,
 ): HTMLTableRowElement[] {
   const shown = markJunk ? junkPart(line, includeShadow, junkRules(settings)) : line;
-  const detailsId = `details-${line.lineId}`;
+  const detailsId = `details-${markJunk ? "junk-" : ""}${line.lineId}`;
 
   const row = document.createElement("tr");
   row.className = "line";
